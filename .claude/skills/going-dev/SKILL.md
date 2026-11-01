@@ -62,7 +62,10 @@ func (c *ThingController) Store(r RequestBody[requests.ThingRequest]) Result {
 - Register in `internal/routes/web.go`: `webrouter.Post("/things", new(ThingController), "Store").Name("things.store")`.
   Use `new(X), "Action"` when the controller has a `Loader(deps...)` or per-request fields.
 - Not found → `Fail.StatusNotFound("…")`; fetch calls → JSON with a status (422 for validation errors).
-- Keep actions short; logic lives on models or in services.
+- Keep actions short (about 30 lines); logic lives on models, in services or in named helper functions.
+- One controller per resource with only `Index`, `Create`, `Store`, `Show`, `Edit`, `Update`, `Destroy`;
+  anything else gets its own controller (e.g. `ThingArchiveController.Store`).
+- Declare structs at package level, never inside a function (also not anonymous structs for JSON).
 
 ### 4. Template
 
@@ -92,5 +95,7 @@ the data is needed immediately. Use `job.Ctx()` for HTTP calls and give clients 
 - [ ] No user input in `Select(query)`; parameterized SQL in services
 - [ ] `With`/`WithErrors` on a new `response.NewResponse()`
 - [ ] Every template/component key passed
-- [ ] `{{csrf_token .}}` in forms, `csrf_token` in fetch bodies
+- [ ] `{{csrf_token .}}` in forms, `csrf_token` in fetch bodies; pages rendered from a POST need the
+      CSRF token copied into the context (Going only does it on GET)
+- [ ] Actions short; only the seven resource actions per controller; no structs inside functions
 - [ ] Never commit `.env`, `cert.pem`, `key.pem`, `internal/data/*.db`

@@ -74,6 +74,17 @@ internal/tests/                          tests
   Render with `View("folder.name", Params{...})` (the name is the `{{ define }}` name, e.g. `auth.login`),
   JSON with `Response.PrintJson(v, status)`, redirects with `Response.Redirect(url)` / `.Back()`, errors
   with `Fail.StatusNotFound(...)` etc.
+- **Short actions**: keep each controller action short (roughly 30 lines or less). An action reads the
+  request, calls the model, a service or small helpers, and renders or redirects. Move selection logic,
+  loops and default values into named helper functions or service methods.
+- **Resource controllers**: a controller only has the actions `Index`, `Create`, `Store`, `Show`, `Edit`,
+  `Update` and `Destroy` (list, new form, save new, show one, edit form, save changes, delete). An action
+  that does not fit (e.g. "mark as read", "connect an account", "turn a mail into a todo") goes in a new
+  controller for that resource, e.g. `MailTodoController.Store`, with its own routes. Private helper
+  functions are fine.
+- **No types inside functions**: never declare a struct inside a function, neither `type x struct` nor an
+  anonymous `var x struct{...}` / `[]struct{...}` (also not for JSON decoding). Declare the type at package
+  level with a comment.
 - **Action signatures** are injected by the router: `(r Request)`, `(r RequestBody[T])`, route parameters
   by position (`func (c *X) Show(r Request, id int)` for `/{id}`), or nothing. A controller registered as
   `new(X), "Action"` gets a fresh instance per request and its `Loader(deps...)` is called with
@@ -117,6 +128,13 @@ Found while building apps on this template. Work around them as described:
   POSTs to other paths fail with 401. Set it again on `Path=/` in a small middleware.
 - **The scheduler runs a job only after its first interval.** Run it once yourself at startup if the data
   is needed right away.
+- **The CSRF token is only put in the request context on GET.** A page rendered straight from a POST
+  (e.g. a login form shown again with an error) fails in `{{csrf_token .}}` with a nil interface. Add a
+  small middleware after `CsrfMiddleware` that copies the `csrf_token` cookie into the context for
+  other methods.
+- **`app.NewApp()` always sets `UseTLS = true`.** Behind a reverse proxy that terminates HTTPS (Docker
+  hosts, PaaS), set it from the environment after `NewApp()`, e.g. `app.UseTLS = os.Getenv("APP_TLS") != "false"`,
+  and map the platform's `PORT` to `APP_PORT`. `.env` must still exist (an empty one is fine).
 
 ## Going versions
 
@@ -126,12 +144,25 @@ The template pins v0.1.5. Newer versions (v0.1.11 is used in g-connect) add, amo
 When upgrading, run `go get github.com/nicklasjeppesen/going_internal@<version>`, build, run the tests
 and remove workarounds above that the new version makes unnecessary.
 
+## Running in a container
+
+- `mattn/go-sqlite3` needs cgo: build with `CGO_ENABLED=1` on an image with `gcc musl-dev`
+  (`golang:<version>-alpine`), and copy `internal/resources` and `internal/database/migrations` next
+  to the binary, since they are read from disk relative to the working directory.
+- Install `tzdata` in the final image if the app uses `time.LoadLocation`.
+- Keep the database and uploads in a mounted data directory (e.g. `DATA_DIR=/data`), add a `/health`
+  route that answers without login, and read secrets (`APP_KEY`, …) from the environment.
+
 ## Security
 
 - Never commit `.env`, `cert.pem`, `key.pem` or `internal/data/*.db`; never log secrets.
 - Routes that touch personal data use `JWTMiddleware`.
 - Never send requests to URLs supplied by the client (SSRF); validate against an allow list.
 - Escape everything in templates; only use `template.HTML` for markup you built from escaped parts.
+  `html/template` also rewrites non-http links such as `webcal://` to `#ZgotmplZ`; pass them as
+  `template.URL` only when you built them yourself.
+- Serve uploaded files inline only for safe types (images, PDF, plain text) with
+  `X-Content-Type-Options: nosniff`; everything else (HTML, SVG) as a download.
 
 ## Verify your work
 
