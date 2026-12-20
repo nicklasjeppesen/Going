@@ -1,37 +1,17 @@
 {{ define "auth.register" }}
-
 <div class="card">
-    <h1>Opret bruger</h1>
-    <form enctype="multipart/form-data" action="/registerPost" method="POST">
-        <label>Name</label>
-        <input type="text" name="name" required value="{{ ( old "name" .)  }}">
-        
-        <label>Email</label>
-        <input type="email" name="email" required value="{{ ( old "email" .)  }}">
-        
-        <label>Adgangskode</label>
-
-
-    {{ if index .errors "password" }}
-        <div class="error-message">
-            <ul>
-            {{ range index .errors "password" }}
-                <li>{{ . }}</li>
-            {{ end }}
-            </ul>
-        </div>
-    {{ end }}
-        
-        <input type="password" name="password" required>
+    <h1>{{ .Title }}</h1>
+    <form action="{{route "register.store"}}" method="post">
+        {{component "shared.input" "Title" "Navn" "Name" "name" "Type" "text" "Value" (old "name" .) "Errors" .errors}}
+        {{component "shared.input" "Title" "E-mail" "Name" "email" "Type" "email" "Value" (old "email" .) "Errors" .errors}}
+        {{component "shared.input" "Title" "Adgangskode" "Name" "password" "Type" "password" "Value" "" "Errors" .errors}}
         {{csrf_token .}}
-
-        <button type="submit">Registrer</button>
+        <button type="submit">Opret konto</button>
     </form>
     <div class="nav-links">
-        <a href="/login">Har du allerede en konto? Log ind</a>
+        <a href="{{route "login"}}">Har du allerede en konto? Log ind</a>
     </div>
 </div>
-
 {{ end }}
 
-{{ define "auth.register_footer"}} {{ end}}
+{{ define "auth.register_footer" }}{{ end }}

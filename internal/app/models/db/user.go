@@ -7,13 +7,14 @@ import (
 	. "github.com/nicklasjeppesen/going_internal/super/db/types"
 )
 
+// User is a row in users. A row has no rules: what a user may send is
+// forms.RegistrationForm, and the behaviour is usermodel.User. Logins are
+// Session rows.
 type User struct {
-	ActiveRecord[*User] `json:"-" swaggerignore:"true" validate:"-"`
-	Name                string `form:"name" json:"name" validate:"required"`
-	Age                 int64  `form:"age" json:"age" validate:"min=0,max=99"`
-	Email               string `form:"emil" json:"email" validate:"required"`
-	Password            string `form:"password" json:"password" validate:"required" hidden:"true"`
-	SessionToken        string `json:"-" hidden:"true"`
+	ActiveRecord[*User] `json:"-" swaggerignore:"true"`
+	Name                string `json:"name"`
+	Email               string `json:"email"`
+	Password            string `json:"-" hidden:"true"`
 }
 
 func (_user User) DB(ctx context.Context) *User {
@@ -27,9 +28,8 @@ func (_user User) DB(ctx context.Context) *User {
 func (user *User) columns() Columns {
 	return Columns{
 		// Column		  "values"
-		"name":         &user.Name,
-		"email":        &user.Email,
-		"password":     &user.Password,
-		"sessiontoken": &user.SessionToken,
+		"name":     &user.Name,
+		"email":    &user.Email,
+		"password": &user.Password,
 	}
 }

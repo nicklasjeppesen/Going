@@ -1,57 +1,41 @@
 package controller
 
 import (
-	helper "myapp/internal/app/helper"
+	"myapp/internal/app/contracts"
 )
 
+// HomeController is the front page. It is also the template's example of a
+// controller with dependencies and before/after actions: registered as
+// new(HomeController), "Index", Going makes a new instance per request and
+// calls Loader with what it asks for from the container.
 type HomeController struct {
 	ControllerBase
 
-	logger helper.ILogger
-	userID string
+	logger contracts.Logger
 }
 
-// Loader defines the controller's dependencies as interfaces. The router
-// resolves these from the Container and calls Loader once, at route
-// registration time, to build the "real" controller instance.
-func (c *HomeController) Loader(logger helper.ILogger) *HomeController {
+// Loader gets the logger and registers the before/after actions. Every action
+// that relies on a before-action must be in its Only(...).
+func (c *HomeController) Loader(logger contracts.Logger) *HomeController {
 	c.logger = logger
 
-	c.AddBeforeAction(c.setUser).
-		Only("Home", "Show", "Edit", "Update", "Delete")
-
-	c.AddBeforeAction(c.authenticateUser).
-		Except("Index", "Show")
-
-	c.AddBeforeAction(c.authorizeAdmin).
-		Except("Index", "Show")
-
-	c.AddAfterAction(c.logRequest)
+	c.AddBeforeAction(c.logVisit).Only("Index")
+	c.AddAfterAction(c.logDone)
 
 	return c
 }
 
-func (c *HomeController) setUser(request Request) bool {
-	c.userID = "12345"
-	c.logger.Log("set_user: " + c.userID)
+// logVisit runs before the action; returning false would stop the request.
+func (c *HomeController) logVisit(request Request) bool {
+	c.logger.Log("visit: " + request.R.URL.Path)
 	return true
 }
 
-func (c *HomeController) authenticateUser(request Request) bool {
-	c.logger.Log("authenticate_user")
-	return true
-}
-
-func (c *HomeController) authorizeAdmin(request Request) bool {
-	c.logger.Log("authorize_admin")
-	return true
-}
-
-func (c *HomeController) logRequest(request Request) {
+func (c *HomeController) logDone(request Request) {
 	c.logger.Log("done: " + request.R.URL.Path)
 }
 
-func (c *HomeController) Home() Result {
-	c.logger.Log("HomeController: Home() called")
-	return View("index", Params{"Title": "Going App", "Message": "Welcome to Going"})
+// Index is the front page.
+func (c *HomeController) Index() Result {
+	return View("index", Params{"Title": "Going App", "Message": "Velkommen til Going"})
 }

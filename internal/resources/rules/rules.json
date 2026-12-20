@@ -1,7 +1,7 @@
 {
     "default_messages": {
         "required": "Dette felt er påkrævet",
-        "email":    "Ugyldig email adresse",
+        "email":    "Ugyldig e-mailadresse",
         "min":      "Værdien skal være mindst {param}",
         "max":      "Værdien må højest være {param}",
         "len":      "Værdien skal være præcis {param} tegn",
@@ -10,18 +10,18 @@
         "alpha":    "Værdien må kun indeholde bogstaver",
         "url":      "Ugyldig URL",
         "uuid":     "Ugyldig UUID",
-        "password_strength" : "password skal indeholde storebogstaver, småbogstaver og tal"
+        "password_strength": "Adgangskoden skal indeholde store bogstaver, små bogstaver og tal"
     },
     "field_messages": {
-        "CreateUserRequest": {
-            "Username.required": "Brugernavn er påkrævet",
-            "Username.min":      "Brugernavn skal være mindst {param} tegn",
-            "Email.required":    "Email adresse er påkrævet",
-            "Email.email":       "Indtast en gyldig email adresse",
-            "Age.min":           "Du skal være mindst {param} år gammel"
-        }, 
-         "RegisterUserRequest": {
-            "Password.min":      "Password skal indeholde mindst {param} tegn"
+        "RegistrationForm": {
+            "Name.required":     "Skriv dit navn",
+            "Email.required":    "Skriv din e-mailadresse",
+            "Email.email":       "Skriv en gyldig e-mailadresse",
+            "Password.min":      "Adgangskoden skal være mindst {param} tegn"
+        },
+        "LoginForm": {
+            "Email.required":    "Skriv din e-mailadresse",
+            "Password.required": "Skriv din adgangskode"
         }
     }
 }

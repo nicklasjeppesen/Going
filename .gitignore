@@ -30,8 +30,13 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
-tmp/main
-tmp/build-errors.log
+tmp/
 internal/database/migrations/sqlite/tmp/main
-internal/data/connect.db
-myapp
+internal/data/*.db
+internal/data/*.db-*
+/myapp
+/main
+
+# The local TLS certificate (art make:cert localhost)
+cert.pem
+key.pem

@@ -1,18 +1,14 @@
 {{ define "index" }}
-
-<body>
-    <div class="card">
-        <h1>{{ .Title}} 👋</h1>
-        <p>{{ .Message}}</p>
-        <div class="nav-links">
-            <a href="/login">Log ind</a> | 
-            <a href="/register">Opret konto</a>
-        </div>
+<div class="card">
+    <h1>{{ .Title }} 👋</h1>
+    <p>{{ .Message }}</p>
+    <div class="nav-links">
+        <a href="{{route "login"}}">Log ind</a> |
+        <a href="{{route "register"}}">Opret konto</a>
     </div>
-</body>
-
+</div>
 {{ end }}
 
 {{ define "index_footer" }}
-    <h5>Index footer {{ .Title }}</h5>
+    <h5>{{ .Title }}</h5>
 {{ end }}

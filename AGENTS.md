@@ -1,172 +1,109 @@
 # AGENTS.md
 
-Guidance for AI coding agents working in this repository.
+This is the **Going starter template**: a minimal app on the Going framework
+(`github.com/nicklasjeppesen/going_internal` **v0.1.18**), a Laravel/Rails-inspired Go web framework. New projects
+copy this template and rename the module (`myapp`). It ships with a router (controllers, named routes, groups,
+middleware groups, before/after actions), Go templates with a base layout and `{{component}}` partials, an
+ActiveRecord-style ORM on SQLite (or PostgreSQL) with SQL migrations, validation from `validate` tags with messages in
+`rules.json`, login with database sessions (`AuthMiddleware`) and CSRF, websocket hubs, a job scheduler, Swagger docs and the `art` CLI. Go module: `myapp`,
+Go 1.27.
 
-## Project overview
+The sample code follows the skills below and is the place to copy from: `usermodel` (a model that saves itself,
+with `doc.go`), `forms.RegistrationForm`, `auth.SessionController`/`RegistrationController` (CRUD actions only),
+named routes in `web.go`, `{{route}}` in the views, and tests in `internal/tests` (`testdb`, model, route names,
+architecture).
 
-This is the **Going starter template**: a minimal app built on the Going framework
-(`github.com/nicklasjeppesen/going_internal`), a Laravel/Rails-inspired Go web framework. New projects
-are created by copying this template and renaming the module (`myapp`). It ships with:
+## Project layout
 
-- Router with controllers, route names, groups, middleware groups and before/after actions
-- Go templates (`.tmpl`) with a base layout and `{{component}}` partials
-- ActiveRecord-style ORM on SQLite (default) or PostgreSQL, with timestamped SQL migrations
-- Validation through `RequestBody[T]` + `validate` tags, messages in `rules.json`
-- JWT auth (`r.Auth()`, `middleware.JWTMiddleware`) and CSRF middleware
-- Websocket hubs, a background job scheduler, optional Swagger docs
-- The `art` CLI (cobra) for generators and migrations
-
-Go module: `myapp`, Go 1.27, Going **v0.1.5** (see "Going versions" below).
+```
+main.go                                  bootstrap: app, routes, custom rules, jobs, swagger, Start()
+cmd/cli/art/                             the art CLI (commands come from Going's super/cli)
+internal/routes/                         web.go (pages, groups), api.go (the /api group), socket.go (hubs)
+internal/app/providers/                  container (DI), route (routers + middleware groups), rule, view (template funcs)
+internal/app/http/controller/            controllers (auth/, admin/, api/); controller_base.go = View, Response, Fail,
+                                         Params, Result, NotFoundOr, ServerError
+internal/app/http/middleware/            groups.go (WebMiddlewareGroup: CORS, logging, CSRF, AuthMiddleware),
+                                         auth.go (login and publicRoutes), csrf.go, handlers.go
+internal/app/current/                    the logged-in user in the request context (current.User, current.UserID)
+internal/app/http/requests/              request structs that aren't a model's form (create as needed)
+internal/app/http/hubs/                  websocket hubs
+internal/app/models/db/                  ORM rows and relations (user.go is the reference)
+internal/app/models/<area>/              rich models: row + behaviour, save themselves, publish events (user/ is the example)
+internal/app/forms/                      <Model>Form: the fields a user may send, every rule as a tag
+internal/app/events/                     domain events per area, listeners (create as needed)
+internal/app/contracts/, infrastructure/ interfaces the container hands out, and the outside world behind them (Logger)
+internal/app/helper/                     presentation helpers (create as needed)
+internal/app/jobs/                       base.go: RegisterJobs; one file per job
+internal/config/                         optional DB connections, CORS
+internal/database/migrations/scripts/    YYYYMMDDHHMMSS_name.sql
+internal/resources/                      views (base.tmpl, shared/), assets (css, js), rules/rules.json, templates/errors
+internal/tests/                          tests, mirroring internal/app/
+docs/                                    Swagger
+.agents/skills/                          the skills below (also linked from .claude/skills)
+```
 
 ## Commands
 
 | Task | Command |
 | --- | --- |
 | Install the CLI | `go install ./cmd/cli/art` |
-| Run the app (HTTPS on `APP_PORT`, default :8443) | `go run main.go` |
+| Run (HTTPS on `APP_PORT`, default :8443) | `go run main.go` |
 | Build | `go build -o myapp .` |
-| Run migrations | `art migrate` |
-| New migration | `art make:migration <name>` |
+| Everything that must be green | `gofmt -l . && go vet ./... && go test ./...` |
+| Migrations / new migration | `art migrate` / `art make:migration <name>` |
 | Generators | `art make:controller`, `make:apicontroller`, `make:model`, `make:middleware`, `make:job`, `make:hub` |
 | Self-signed certificate | `art make:cert localhost` (or `mkcert -cert-file cert.pem -key-file key.pem localhost`) |
-| Tests | `go test ./...` |
+| Going docs for the installed version | `.agents/skills/writing-going-apps/scripts/going-docs.sh [package]` |
 
-Notes:
-
-- The app **always runs HTTPS** with `cert.pem`/`key.pem` in the repo root. Browsers warn about a
-  self-signed cert; use `mkcert` for a locally trusted one.
-- Going loads `.env` at startup and stops if it is missing. Copy `example.env` to `.env` and set `APP_KEY`
-  (e.g. `openssl rand -hex 32`).
-- Start the app from the repo root: views, assets and migrations are found relative to it.
-- Static files are served from `internal/resources/assets` at `/assets/` (with `Service-Worker-Allowed: /`,
-  so a service worker in `/assets/js/` can use root scope).
-
-## Project structure
-
-```
-main.go                                  bootstrap: app, routes, custom rules, jobs, swagger, Start()
-cmd/cli/art/                             `art` CLI (commands come from Going's super/cli)
-internal/routes/                         web.go (web routes), api.go, sample.go (prefixed group), socket.go (hubs)
-internal/app/providers/route/            routeservice.go: builds routers, adds middleware groups, registers routes
-internal/app/providers/container/        DI container; Loader(...) arguments are resolved from here
-internal/app/providers/view/             custom template functions
-internal/app/providers/rule/             custom validation rules (registered in main.go)
-internal/app/http/controller/            controllers; controller_base.go has View, Response, Fail, Params, Result
-internal/app/http/controller/auth/       login/register/password controllers
-internal/app/http/middleware/            groups.go (WebMiddlewareGroup: CORS, logging, CSRF), handlers.go
-internal/app/http/requests/              request structs with validate tags
-internal/app/http/hubs/                  websocket hubs
-internal/app/models/db/                  ORM models (user.go is the reference)
-internal/app/service/                    services (queries the ORM can't express, business logic)
-internal/app/jobs/                       base.go: RegisterJobs; one file per job
-internal/config/                         optional custom DB connections
-internal/database/migrations/scripts/    YYYYMMDDHHMMSS_name.sql
-internal/resources/views/                base.tmpl, pages, shared/ partials
-internal/resources/assets/               css/js
-internal/resources/rules/rules.json      validation messages (default + per request struct)
-internal/resources/templates/errors/     500.html
-internal/tests/                          tests
-```
+Going stops without `.env`: copy `internal/config/example.env` to `.env` and set `APP_KEY` (`openssl rand -hex 32`).
+The app always runs HTTPS with `cert.pem`/`key.pem` in the repo root. Start it from the repo root: views, assets and
+migrations are read relative to it.
 
 ## Conventions
 
-- **Controllers** embed `ControllerBase` and return `Result` (`func(http.ResponseWriter, *http.Request)`).
-  Render with `View("folder.name", Params{...})` (the name is the `{{ define }}` name, e.g. `auth.login`),
-  JSON with `Response.PrintJson(v, status)`, redirects with `Response.Redirect(url)` / `.Back()`, errors
-  with `Fail.StatusNotFound(...)` etc.
-- **Short actions**: keep each controller action short (roughly 30 lines or less). An action reads the
-  request, calls the model, a service or small helpers, and renders or redirects. Move selection logic,
-  loops and default values into named helper functions or service methods.
-- **Resource controllers**: a controller only has the actions `Index`, `Create`, `Store`, `Show`, `Edit`,
-  `Update` and `Destroy` (list, new form, save new, show one, edit form, save changes, delete). An action
-  that does not fit (e.g. "mark as read", "connect an account", "turn a mail into a todo") goes in a new
-  controller for that resource, e.g. `MailTodoController.Store`, with its own routes. Private helper
-  functions are fine.
-- **No types inside functions**: never declare a struct inside a function, neither `type x struct` nor an
-  anonymous `var x struct{...}` / `[]struct{...}` (also not for JSON decoding). Declare the type at package
-  level with a comment.
-- **Action signatures** are injected by the router: `(r Request)`, `(r RequestBody[T])`, route parameters
-  by position (`func (c *X) Show(r Request, id int)` for `/{id}`), or nothing. A controller registered as
-  `new(X), "Action"` gets a fresh instance per request and its `Loader(deps...)` is called with
-  dependencies from the container; per-request fields are only safe there. A method value
-  (`x.Action`) shares one instance — never keep request state in its fields.
-- **Before/after actions**: in `Loader`, `c.AddBeforeAction(fn).Only(...)/.Except(...)` and
-  `c.AddAfterAction(fn)` (see `home_controller.go`). A before action returns `false` to stop.
-- **Routes**: `webrouter.Get/Post(path, controller, "Action").Name("area.action")`, groups with
-  `webrouter.Group("/prefix")`, per-route middleware with `.AddMiddleware(...)`. Go 1.22 mux patterns:
-  `/{$}` is the exact root. Plain HTML forms only GET/POST, so a form-driven delete is `POST …/delete`.
-- **Request input**: decode bodies with `RequestBody[T]` and check `r.Validate()`
-  (`result.HasError`, `result.Errors`). Form fields need `form:"name"` tags, JSON needs `json` tags.
-  Messages live in `internal/resources/rules/rules.json` (`default_messages` + `field_messages` keyed by
-  struct name). Custom rules go in `providers/rule`. Read query values with `r.R.URL.Query()` on v0.1.5.
-- **Models** follow `models/db/user.go` exactly: struct embeds `ActiveRecord[*Model]`, a value-receiver
-  `DB(ctx)` that sets `Table`, `Columns` and `ParentDB`, and a `columns()` map. Query with
-  `Model{}.DB(ctx).Where("id", id).First()` (`IsEmpty()` when not found), `.Get()`, `.OrderBy(...)`.
-- **Migrations** are plain SQL in `internal/database/migrations/scripts/`, one file per change, never
-  edited after they have run. Every ORM table has `id`, `created_at`, `updated_at`.
-- **Templates** run with `missingkey=error`: every key a template or `{{component "x" "Key" val}}` reads
-  must be passed, also `false`/empty ones. Custom functions go in `providers/view/view.go`.
-- **CSRF** is in the web middleware group. Forms include `{{csrf_token .}}`; JS `fetch` POSTs send
-  `csrf_token` in the body (form-encoded or JSON).
-- **Jobs**: return a `jobs.Job{Title, Interval, Runner, TerminateAfter}` and register it in
-  `RegisterJobs`. Use `job.Ctx()` for cancellation.
+- **Check the installed Going docs first.** Never guess a Going API from Laravel, Rails or another Go framework:
+  use `going-docs.sh` (the `writing-going-apps` skill) to read the README and `go doc` of the version in `go.mod`.
+- **Vanilla Rails is plenty**: no services, repositories, commands or read interfaces. A model is a row plus
+  behaviour, saves itself and publishes its domain events in the same transaction; reads are plain functions in the
+  model package that return the model. Behaviour belongs in the model, not the controller.
+- **Controllers have only CRUD actions** (`Index`, `Create`, `Store`, `Show`, `Edit`, `Update`, `Destroy`) and only
+  do HTTP; anything else is a new controller for that resource. Keep actions short.
+- **Every address comes from a named route** (`route.MustURL`, `route.To`, `RedirectRoute(…).Param/.Query/.Fragment`,
+  `c.Route`, `{{route}}`), never from strings.
+- **ORM first; raw SQL only in `internal/app/infrastructure`** behind an interface in `contracts`.
+- Things that belong to a parent (a team, a tenant) are looked up inside that parent; who sees what is one model
+  function, applied wherever things are read.
+- Imports go one way (`models/db`, `current`, `forms` ← models ← `helper` ← listeners ← container ← controllers).
+- Descriptive names (`post`, `list`, not `p`, `l`). No types inside functions.
+- When a convention becomes a rule, keep it in a test that reads the code (`testing-going-apps`), and change the
+  test, this file and the skill together.
 
-## Going v0.1.5 gotchas (IMPORTANT)
+## Never
 
-Found while building apps on this template. Work around them as described:
+- Commit `.env`, `cert.pem`, `key.pem`, `internal/data/*.db`, uploads or `tmp/`; log secrets.
+- Commit or deploy a local `replace` of going_internal, or change going_internal from an app.
+- Edit a migration that has run; a change is a new migration.
+- Rename something that is stored: an `EventName`, a listener's name (pin it with `events.Name`), a permission or an
+  activity action.
+- Fetch a URL the client supplied, or render outside HTML directly in a page.
+- Use Going's `row.Select(query)` with user input.
 
-- **`Save()` always inserts**, also on a record loaded with `First()`. Use `Update()` to change an
-  existing row, and look up by natural key before inserting to upsert.
-- **The ORM writes every column and cannot write NULL.** Make optional columns `NOT NULL` with `''` or
-  `0` meaning "none", and set every field (including enum-like ones) before `Save()`, or a `CHECK` fails.
-- **SQL errors in the ORM stop the whole server** (`log.Fatal`). Validate input before writing.
-- **`Select(query)` takes no parameters.** Never build SQL from user input with it; put joins, counts,
-  search and upserts in a service using `database/sql` with `?` placeholders.
-- **The shared `Response` remembers `With`/`WithErrors` between requests.** Create a new one per call:
-  `response.NewResponse().WithErrors(errs).Back()`.
-- **The CSRF cookie is set without `Path`**, so it only applies under the path where it was created and
-  POSTs to other paths fail with 401. Set it again on `Path=/` in a small middleware.
-- **The scheduler runs a job only after its first interval.** Run it once yourself at startup if the data
-  is needed right away.
-- **The CSRF token is only put in the request context on GET.** A page rendered straight from a POST
-  (e.g. a login form shown again with an error) fails in `{{csrf_token .}}` with a nil interface. Add a
-  small middleware after `CsrfMiddleware` that copies the `csrf_token` cookie into the context for
-  other methods.
-- **`app.NewApp()` always sets `UseTLS = true`.** Behind a reverse proxy that terminates HTTPS (Docker
-  hosts, PaaS), set it from the environment after `NewApp()`, e.g. `app.UseTLS = os.Getenv("APP_TLS") != "false"`,
-  and map the platform's `PORT` to `APP_PORT`. `.env` must still exist (an empty one is fine).
+## Skills
 
-## Going versions
+Load the relevant skill under `.agents/skills/` when working on these areas:
 
-The template pins v0.1.5. Newer versions (v0.1.11 is used in g-connect) add, among others:
-`request.Param/ParamInt/ParamInt64`, `request.PageNumber()` + `query.Paginate(page, perPage)`,
-`middleware.RateLimit`, security headers and a `Response` that returns a copy from `With`/`WithErrors`.
-When upgrading, run `go get github.com/nicklasjeppesen/going_internal@<version>`, build, run the tests
-and remove workarounds above that the new version makes unnecessary.
-
-## Running in a container
-
-- `mattn/go-sqlite3` needs cgo: build with `CGO_ENABLED=1` on an image with `gcc musl-dev`
-  (`golang:<version>-alpine`), and copy `internal/resources` and `internal/database/migrations` next
-  to the binary, since they are read from disk relative to the working directory.
-- Install `tzdata` in the final image if the app uses `time.LoadLocation`.
-- Keep the database and uploads in a mounted data directory (e.g. `DATA_DIR=/data`), add a `/health`
-  route that answers without login, and read secrets (`APP_KEY`, …) from the environment.
-
-## Security
-
-- Never commit `.env`, `cert.pem`, `key.pem` or `internal/data/*.db`; never log secrets.
-- Routes that touch personal data use `JWTMiddleware`.
-- Never send requests to URLs supplied by the client (SSRF); validate against an allow list.
-- Escape everything in templates; only use `template.HTML` for markup you built from escaped parts.
-  `html/template` also rewrites non-http links such as `webcal://` to `#ZgotmplZ`; pass them as
-  `template.URL` only when you built them yourself.
-- Serve uploaded files inline only for safe types (images, PDF, plain text) with
-  `X-Content-Type-Options: nosniff`; everything else (HTML, SVG) as a download.
-
-## Verify your work
-
-```bash
-go build ./... && go vet ./... && go test ./...
-go run main.go   # then open https://localhost:8443
-```
+- `writing-going-apps` — Finding the installed Going docs (`going-docs.sh`), layers, where things live,
+  controllers, dependency injection, and the end-to-end recipe for a new feature.
+- `database-and-models` — ORM rows, rich models that save themselves, reads and pagination, transactions, SQL
+  migrations and the Going ORM gotchas.
+- `routes-and-urls` — `web.go` and groups, action parameters by position, and named routes everywhere.
+- `validation-and-forms` — `forms.<Model>Form` with every rule as a tag, custom rules and `rules.json` messages.
+- `auth-and-security` — Login and database sessions, public routes, CSRF work-arounds, permissions, data that belongs to someone,
+  public pages, rate limits, secrets, outside requests and untrusted HTML.
+- `events-and-jobs` — Domain events and the outbox, listeners, an activity log, background jobs and websocket hubs.
+- `testing-going-apps` — The test layout, model and listener tests, the route-name and smoke tests, architecture
+  rules and a separate test instance.
+- `templates-and-frontend` — Go templates and components, forms with errors, htmx, `app.js`, themed CSS, rich text
+  and accessibility.
+- `running-in-production` — TLS behind a proxy, cgo for SQLite, files on disk, the data folder, health and secrets.
+- `upgrading-going` — Bumping going_internal (or trying a local `replace`), reading what changed, and verifying.

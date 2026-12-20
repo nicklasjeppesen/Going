@@ -28,7 +28,7 @@ func Runner(job Job) {
 		}
 		time.Sleep(1 * time.Second)
 		log.Printf("cleanup: chunk %d færdig", i+1)
-		job.SendMessageToSocket(channels.Socket{URL: "/ws/message", Message: "Message to socket"})
+		job.SendMessageToSocket(channels.Socket{URL: "/ws/example", Message: "Message to socket"})
 	}
 	log.Println("CLEANUP: Job finised")
 }

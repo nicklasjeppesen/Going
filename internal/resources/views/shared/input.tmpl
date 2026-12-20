@@ -1,10 +1,15 @@
-
+{{/*
+  shared.input is a labelled input with its validation errors.
+  {{component "shared.input" "Title" "E-mail" "Name" "email" "Type" "email" "Value" (old "email" .) "Errors" .errors}}
+  Every key must be passed (templates run with missingkey=error); Value is "" for a password.
+*/}}
 {{ define "shared.input" }}
-
-        <label for="id_{{.Name}}">{{.Title}}</label>
-                <input type="{{or (index . "Type") "text"}}" 
-                        id="id_{{.Name}}" 
-                        name="{{.Name}}" 
-                        value="{{ if index . "oldValue" }} {{.oldValue}} {{ end }}" 
-                        >
-{{end}}
+    <label for="id_{{.Name}}">{{.Title}}</label>
+    <input type="{{.Type}}" id="id_{{.Name}}" name="{{.Name}}" value="{{.Value}}"
+        {{ with index .Errors .Name }}aria-invalid="true" aria-describedby="error_{{$.Name}}"{{ end }}>
+    {{ with index .Errors .Name }}
+        <ul class="error-message" id="error_{{$.Name}}">
+            {{ range . }}<li>{{ . }}</li>{{ end }}
+        </ul>
+    {{ end }}
+{{ end }}

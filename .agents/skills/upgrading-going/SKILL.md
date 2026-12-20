@@ -1,0 +1,66 @@
+---
+name: upgrading-going
+description: Upgrades an app made from the Going template to a new release of the Going framework (github.com/nicklasjeppesen/going_internal), or tries an unreleased change through a local replace — reading what changed, applying it, dropping work-arounds the release fixed, and verifying. Use when asked to upgrade, update or bump Going / going_internal.
+---
+
+# Upgrading Going
+
+Changes to the framework itself are made in its own repository (`/Users/nicklasjeppesen/Documents/going_internal`),
+never from an app.
+
+## 1. Record the current version
+
+```sh
+go list -m -f '{{.Version}}{{if .Replace}} (replaced by {{.Replace.Path}}){{end}}' github.com/nicklasjeppesen/going_internal
+```
+
+## 2. Bump it
+
+```sh
+go get github.com/nicklasjeppesen/going_internal@vX.Y.Z   # or @latest
+go mod tidy
+```
+
+To try an unreleased change, point at the local checkout while you work:
+
+```
+replace github.com/nicklasjeppesen/going_internal => /Users/nicklasjeppesen/Documents/going_internal
+```
+
+**Never commit or deploy a local `replace`.** Remove it and `go get` the released tag first.
+
+## 3. Read what changed
+
+Going has no upgrade guide; read the new version itself:
+
+- `.agents/skills/writing-going-apps/scripts/going-docs.sh` (README and packages of the installed version);
+- `git -C /Users/nicklasjeppesen/Documents/going_internal log --oneline vOLD..vNEW` and the diff of the packages
+  the app uses;
+- `going-docs.sh <package>` (`go doc -all`) for each changed package.
+
+## 4. Apply it
+
+1. `go build ./...` shows every changed signature; fix each one.
+2. Search the app (`internal/`, `main.go`, `cmd/`) for changed APIs and behaviour.
+3. Re-check every "Going gotchas" item (`database-and-models`, `auth-and-security`, `templates-and-frontend`,
+   `events-and-jobs`) against the new version: drop a work-around the release fixed and note "fixed in vX.Y.Z", add
+   a new pitfall you hit.
+4. Update the version where it is named: `AGENTS.md` and the skills that cite one.
+
+Release notes from earlier upgrades:
+
+- v0.1.16: `Response.With`/`WithErrors` return a copy, so the shared `Response` no longer leaks between requests;
+  `HasMany.Attach` works like `Save`.
+- v0.1.17: path values fill every integer type (`int64` ids).
+- v0.1.18: named routes (`route.MustURL`, `route.To`, `RedirectRoute(…).Param/.Query/.Fragment`, `c.Route`,
+  `{{route}}`, `VerifyGoFiles`/`VerifyTemplates`); `Paginate(page, perPage)` with `r.PageNumber()`/`r.Paginated`
+  (the old `Pagination(r, n)` is gone); a failed SQL read no longer stops the server.
+
+## 5. Verify
+
+```sh
+gofmt -l . && go vet ./... && go test ./...
+```
+
+Then open the main pages in a running instance (`testing-going-apps`). Report the version from and to, what
+changed in the app, and the verification results.

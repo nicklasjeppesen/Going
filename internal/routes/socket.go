@@ -15,7 +15,8 @@ import (
 */
 func Socketrouter(socketRouter socket.Router) socket.Router {
 
-	// Example: Register a websocket route for a chat hub with JWT middleware
+	// Example: a websocket route for a hub. Socket routes are not behind the
+	// web middleware group, so a hub that needs a login checks it itself.
 	socketRouter.MapHub("/ws/example", &hubs.SampleHub{})
 	return socketRouter
 }
