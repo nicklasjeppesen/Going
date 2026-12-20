@@ -1,24 +1,20 @@
 package container
 
 import (
-	"log"
-	helper "myapp/internal/app/helper"
+	"myapp/internal/app/contracts"
+	"myapp/internal/app/infrastructure"
 
 	customrouter "github.com/nicklasjeppesen/going_internal/super/customrouter"
 )
 
-type Logger struct {
-}
-
-func (l *Logger) Log(message string) {
-	log.Println(message)
-}
-
+// GetContainer binds the interfaces in contracts to their implementations.
+// Controllers and hubs ask for them in their Loader. Register interfaces only,
+// never models or concrete structs.
 func GetContainer() *customrouter.Container {
 
 	container := customrouter.NewContainer()
 
-	container.Register(func() helper.ILogger { return new(Logger) })
+	container.Register(func() contracts.Logger { return new(infrastructure.StdLogger) })
 
 	return container
 

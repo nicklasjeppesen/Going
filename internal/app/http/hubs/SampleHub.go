@@ -2,42 +2,39 @@ package hubs
 
 import (
 	"fmt"
-	"myapp/internal/app/helper"
+
+	"myapp/internal/app/contracts"
 
 	socket "github.com/nicklasjeppesen/going_internal/super/socket"
 )
 
+// SampleHub answers the websocket at /ws/example (see routes/socket.go and
+// assets/js/socket.js).
 type SampleHub struct {
 	socket.BaseHub
-	logger helper.ILogger
+	logger contracts.Logger
 }
 
 // Loader resolves SampleHub's dependencies from the container. Since it
 // returns nothing, socket.Router keeps using this same *SampleHub instance —
 // Loader just fills in its fields.
-func (h *SampleHub) Loader(logger helper.ILogger) {
-	h.logger = logger
+func (hub *SampleHub) Loader(logger contracts.Logger) {
+	hub.logger = logger
 }
 
-/*
-- Register the routes for the chat hub
-*/
-func (sample *SampleHub) RegisterRoutes() {
-
-	sample.On("new_message", sample.handleNewMessage)
-	// chat.On("other_event", chat.handleOtherEvent)
+// RegisterRoutes maps the events a client can send to their handlers.
+func (hub *SampleHub) RegisterRoutes() {
+	hub.On("new_message", hub.handleNewMessage)
 }
 
-func (sample *SampleHub) handleNewMessage(parameters []string, client *socket.Client) error {
-	sample.logger.Log("Received new message: " + fmt.Sprintf("%v", parameters))
+func (hub *SampleHub) handleNewMessage(parameters []string, client *socket.Client) error {
+	hub.logger.Log("Received new message: " + fmt.Sprintf("%v", parameters))
 
 	client.SendMessage("new_message", "Thank you for your message")
 	return nil
 }
 
-/*
-- handler when user is cancle a connection
-*/
-func (sample *SampleHub) CancelConnection(client *socket.Client) {
-	fmt.Println("User cancle the connection")
+// CancelConnection runs when a client closes the connection.
+func (hub *SampleHub) CancelConnection(client *socket.Client) {
+	hub.logger.Log("A client closed the connection")
 }

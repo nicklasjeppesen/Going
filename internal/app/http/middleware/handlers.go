@@ -4,51 +4,36 @@ import (
 	"log"
 	config "myapp/internal/config/cors"
 	"net/http"
-	"strconv"
 	"time"
 
 	stdlibmiddleware "github.com/nicklasjeppesen/going_internal/super/middleware"
 	"github.com/nicklasjeppesen/going_internal/super/request"
 )
 
-type wrappedWriter struct {
+// statusWriter remembers the status a handler answered with.
+type statusWriter struct {
 	http.ResponseWriter
 	statusCode int
 }
 
-// LoggingMiddleware logs the details of each request
+func (writer *statusWriter) WriteHeader(statusCode int) {
+	writer.statusCode = statusCode
+	writer.ResponseWriter.WriteHeader(statusCode)
+}
+
+// LoggingMiddleware logs the status, method, path and time of each request.
 func LoggingMiddleware(next request.Handler) request.Handler {
 	return func(req *request.Requestbase) {
 		start := time.Now()
-		wrapped := &wrappedWriter{
-			ResponseWriter: req.W,
-			statusCode:     http.StatusOK,
-		}
-
-		req.W = wrapped
+		writer := &statusWriter{ResponseWriter: req.W, statusCode: http.StatusOK}
+		req.W = writer
 		next(req)
-		log.Printf("Request: %s %s %s %s", strconv.Itoa(wrapped.statusCode), req.R.Method, req.R.URL.Path, time.Since(start).String())
-
+		log.Printf("Request: %d %s %s %s", writer.statusCode, req.R.Method, req.R.URL.Path, time.Since(start))
 	}
 }
 
-// AuthMiddleware checks for a valid authentication token
-func AuthMiddleware(next request.Handler) request.Handler {
-	return func(req *request.Requestbase) {
-
-		token := req.R.Header.Get("Authorization")
-		if token != "valid-token" {
-			http.Error(req.W, "Unauthorized", http.StatusUnauthorized)
-			return
-		}
-		next(req)
-	}
-}
-
+// MiddlewareCors answers cross-origin requests from the origins in
+// config/cors.
 func MiddlewareCors(next request.Handler) request.Handler {
-	return func(req *request.Requestbase) {
-		stdlibmiddleware.Cors(next, config.AllowedOrigins())
-
-		next(req)
-	}
+	return stdlibmiddleware.Cors(next, config.AllowedOrigins())
 }

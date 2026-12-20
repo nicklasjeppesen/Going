@@ -1,37 +1,25 @@
 {{ define "auth.login" }}
-
 <div class="card">
     <h1>{{ .Title }}</h1>
 
-    {{ with .errors }}
-        {{ with index . "error" }}
-            <p class="error">Fejl: {{ . }}</p>
-        {{ end }}
+    {{ if .hasflash }}
+        {{ range .flash }}<p class="success-msg">{{ . }}</p>{{ end }}
     {{ end }}
 
-    {{ if .haserrors }}
-        <p>Failing login</p>
-    {{ end }}
-
-    <h2>{{ .Message }}</h2>
-
-    <form enctype="multipart/form-data" action="/login" method="POST">
-        
-        {{component "shared.input" "Title" "Email" "Name" "email" "oldValue" ( old "email" .) }}
-
-        {{component "shared.input" "Title" "Password" "Name" "password" "Type" "password" }}
-
+    <form action="{{route "login.store"}}" method="post">
+        {{component "shared.input" "Title" "E-mail" "Name" "email" "Type" "email" "Value" (old "email" .) "Errors" .errors}}
+        {{component "shared.input" "Title" "Adgangskode" "Name" "password" "Type" "password" "Value" "" "Errors" .errors}}
+        <input type="hidden" name="next" value="{{ .Next }}">
         {{csrf_token .}}
-
         <button type="submit">Log ind</button>
     </form>
 
     <div class="nav-links">
-        <a href="/register">Ny her? Opret en konto</a>
+        <a href="{{route "register"}}">Ny her? Opret en konto</a>
     </div>
 </div>
 {{ end }}
 
 {{ define "auth.login_footer" }}
-    <h5>Copyright Going</h5>
+    <h5>Going</h5>
 {{ end }}

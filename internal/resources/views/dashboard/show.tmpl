@@ -1,0 +1,18 @@
+{{ define "dashboard.show" }}
+<div class="card">
+    {{ if .hasflash }}
+        {{ range .flash }}<p class="success-msg">✓ {{ . }}</p>{{ end }}
+    {{ end }}
+    <h1>Hej, {{ .User.FirstName }}!</h1>
+    <p>Dette er et område kun for brugere, der er logget ind.</p>
+    <hr>
+    <div class="nav-links">
+        <form action="{{route "logout"}}" method="post" style="display:inline;">
+            {{csrf_token .}}
+            <button type="submit" style="background-color: #dc3545;">Log ud</button>
+        </form>
+    </div>
+</div>
+{{ end }}
+
+{{ define "dashboard.show_footer" }}{{ end }}

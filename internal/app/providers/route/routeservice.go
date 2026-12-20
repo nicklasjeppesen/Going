@@ -6,12 +6,13 @@ import (
 	webrouter "myapp/internal/routes"
 	"net/http"
 
-	internalMiddelware "github.com/nicklasjeppesen/going_internal/super/middleware"
 	"github.com/nicklasjeppesen/going_internal/super/socket"
 
 	webstdlib "github.com/nicklasjeppesen/going_internal/super/customrouter"
 )
 
+// RegisterMaps registers the http and websocket routes. Naming a route
+// registers its name, so tests call this once before they build URLs.
 func RegisterMaps(r *http.ServeMux) {
 	registerHttpRoutes(r)
 	registerSocketRoutes(r)
@@ -25,20 +26,15 @@ func registerSocketRoutes(r *http.ServeMux) {
 }
 
 func registerHttpRoutes(r *http.ServeMux) {
-	mapwebRoute().RegisterRoutes(r)    // register the general Web provider
-	mapSampleRoute().RegisterRoutes(r) // register new workspace
+	mapwebRoute().RegisterRoutes(r)
 }
 
-// Define the "web" route for the application.
+// mapwebRoute is the "web" router: every page and the API, behind the web
+// middleware group. Use groups (webrouter.Group("/prefix").Middleware(…)) for
+// a part with its own prefix and middleware, so its routes are named with
+// their whole path.
 func mapwebRoute() *webstdlib.MyRouter {
 	_webrouter := webstdlib.NewMyRouter().UseContainer(container.GetContainer())
 	return webrouter.Webrouter(_webrouter).
 		AddmiddlewareGroup(middleware.WebMiddlewareGroup())
-}
-
-func mapSampleRoute() *webstdlib.MyRouter {
-	return webrouter.Samplerouter().
-		AddmiddlewareGroup(middleware.WebMiddlewareGroup()).
-		Addmiddleware(internalMiddelware.JWTMiddleware).
-		Addprefix("/sample")
 }
