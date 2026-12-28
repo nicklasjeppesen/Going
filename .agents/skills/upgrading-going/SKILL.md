@@ -62,6 +62,16 @@ Release notes from earlier upgrades:
   - reading a column into another field type (`int32`, a slice) now panics instead of being skipped: use a cast;
   - a nil pointer to a plain value is `null` in `ToJson()`, not `""`;
   - an own `IDrivers` needs `Clone`, `ReadError_`, `WhereNull_` and `WhereNotNull_`.
+- v0.1.20: encrypted columns (`Encrypted`, `BlindIndex`, `WhereEncrypted`); callbacks on rows (`BeforeSave`,
+  `BeforeCreate`, `BeforeUpdate`, `BeforeDelete`); `-- +up`/`-- +down` in migrations, `art migrate:rollback` and
+  `art migrate:status`. To check in the app:
+  - test helpers and scripts that run the migration files themselves would run `-- +down` too: use Going's `Migrate`,
+    as `internal/tests/testdb` does;
+  - `art migrate` exits with an error code when a migration fails, so a deploy script can stop there;
+  - a row method already called `BeforeSave` (or one of the others) now runs, and fails the write when it isn't a
+    `func(context.Context) error`;
+  - a comment line in a migration that is only `-- +word` is read as a marker;
+  - an own `IDrivers` needs `Rollback` and `MigrationStatus`.
 
 ## 5. Verify
 

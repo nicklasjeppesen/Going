@@ -20,11 +20,14 @@ a running instance before saying a change works. Fix the code, not the test, unl
   …). A test package is `<pkg>_test` and imports the package it tests, so it only uses exported names: export what a
   test needs rather than testing beside the code.
 - The tests' helper package is `internal/tests/testdb`: `Open(t)` is a temp SQLite file with **all the app's
-  migrations**, with Going's ORM pointed at it (`DB_CONNECTION`, `DB_PATH`) and the routes registered; add a few
-  users or other rows as the app grows. `internal/tests/models/user` shows a model test on it. Same schema as the app: no triggers or test-only columns. Insert rows as the
-  app would (helpers like `testdb.Post(conn, teamID, testdb.Row{…})`).
+  migrations**, run by Going's own `Migrate` (running the files yourself would run `-- +down` too), with Going's ORM
+  pointed at it (`DB_CONNECTION`, `DB_PATH`) and the routes registered; add a few users or other rows as the app
+  grows. `internal/tests/models/user` shows a model test on it. Same schema as the app: no triggers or test-only
+  columns. Insert rows as the app would (helpers like `testdb.Post(conn, teamID, testdb.Row{…})`).
 - Code that goes through Going's ORM needs the ORM pointed at that database; code that builds URLs needs the routes
   registered once (`testdb.Routes()`; a route name registered twice panics).
+- Rows with `Encrypted` columns need a key: set `DB_ENCRYPTION_KEYS` in the test with `t.Setenv`, made of 32 random
+  bytes in base64. Never a real key.
 - Don't hard-code ids the app chooses; use what the helper returns. Where two ids could be mixed up (a thing and its
   container), make them differ on purpose, so code that confuses them fails.
 
@@ -55,6 +58,7 @@ Check a change without touching your real database, with its own port and data f
 
 ```sh
 T=/tmp/app-test; mkdir -p $T
+DB_PATH="file:$T/test.db" art migrate
 APP_PORT=8445 DB_PATH="file:$T/test.db?_journal_mode=WAL&_busy_timeout=5000" go run .
 curl -sk -o /dev/null -w "%{http_code}\n" https://localhost:8445/<page>
 ```

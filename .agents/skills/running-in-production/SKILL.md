@@ -7,13 +7,16 @@ description: Runs a Going app in a container or behind a reverse proxy — TLS, 
 
 Going's docs: `.agents/skills/writing-going-apps/scripts/going-docs.sh app`.
 
-- **TLS**: `app.NewApp()` always sets `UseTLS = true` (checked against v0.1.19), and locally the app runs HTTPS with
+- **TLS**: `app.NewApp()` always sets `UseTLS = true` (checked against v0.1.20), and locally the app runs HTTPS with
   `cert.pem`/`key.pem` in the repo root (`art make:cert localhost`, or `mkcert` for a trusted one). Behind a reverse
   proxy that terminates HTTPS (Docker hosts, PaaS), set it from the environment after `NewApp()`:
   `app.UseTLS = os.Getenv("APP_TLS") != "false"`, and map the platform's `PORT` to `APP_PORT`.
 - **`.env` must exist** (Going stops without it; an empty one is fine in a container). Read secrets (`APP_KEY`, API
   keys, mail passwords) from the environment; never bake them into the image or commit them. Make `APP_KEY` with
   `openssl rand -hex 32`, and keep it: it signs and encrypts.
+- **`DB_ENCRYPTION_KEYS`**, when a row has `Encrypted` columns (`openssl rand -base64 32`): keep a copy, but not with the
+  database's backups. Losing it loses the data. To replace a key, put the new one first (`<new>,<old>`), `Update()`
+  every encrypted row, and only then remove the old one.
 - **SQLite needs cgo** (`mattn/go-sqlite3`): build with `CGO_ENABLED=1` on an image with `gcc musl-dev`
   (`golang:<version>-alpine`).
 - **Files are read from disk relative to the working directory**: copy `internal/resources` and
@@ -22,6 +25,8 @@ Going's docs: `.agents/skills/writing-going-apps/scripts/going-docs.sh app`.
 - Keep the database and uploads in a mounted data folder (e.g. `DATA_DIR=/data`, `DB_PATH`, `UPLOAD_DIR`), with
   SQLite in WAL mode and a busy timeout (`?_journal_mode=WAL&_busy_timeout=5000`).
 - Add a `/health` route that answers without login.
-- Migrations run at start-up: test a new one on a copy of the production database first.
+- **Run `art migrate` in the deploy**, before the new version starts: the template doesn't run migrations at start-up.
+  It exits with an error code when one fails; stop the deploy there. Test a new one on a copy of the production
+  database first. Prefer a new migration to `art migrate:rollback` in production, since a rollback deletes data.
 - Never deploy a local `replace` of going_internal.
 - After a deploy, check the health route and a page or two, and the logs for 500s.
