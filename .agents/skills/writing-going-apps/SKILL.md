@@ -43,7 +43,7 @@ The template's sample code follows these skills: copy from `models/user` (model 
 After 37signals' "Vanilla Rails is plenty": there are no services, repositories, commands or read interfaces.
 
 - **Rows** (`internal/app/models/db`, like `user.go`) are Going ORM rows with their relations. They may carry their
-  identity (`RouteParams`, a caption) but no rules.
+  identity (`RouteParams`, a caption) and callbacks that keep the row itself right (`BeforeSave`), but no other rules.
 - A **model** is a row plus behaviour (and shared mixins when several models need the same behaviour), in
   `internal/app/models/<area>` (package `<area>model`). Its methods change it and record domain events; a method
   returns false (and records nothing) when nothing changes. The model **saves itself**: `Add`/`Save`/`Delete(ctx,
@@ -130,7 +130,7 @@ that neither publishes, stores files nor has a before-action has no Loader. Read
 Each step names the skill with the details.
 
 1. **Migration** (`database-and-models`): `art make:migration <name>`, or
-   `internal/database/migrations/scripts/YYYYMMDDHHMMSS_<name>.sql`.
+   `internal/database/migrations/scripts/YYYYMMDDHHMMSS_<name>.sql`, with `-- +up` and `-- +down`.
 2. **ORM row** in `internal/app/models/db/` (`art make:model <Name>` or copy `user.go`).
 3. **Model** (`database-and-models`): row + methods that record domain events, saved by the model itself; reads are
    plain functions in the model package.

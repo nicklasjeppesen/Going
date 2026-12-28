@@ -1,7 +1,7 @@
 # AGENTS.md
 
 This is the **Going starter template**: a minimal app on the Going framework
-(`github.com/nicklasjeppesen/going_internal` **v0.1.18**), a Laravel/Rails-inspired Go web framework. New projects
+(`github.com/nicklasjeppesen/going_internal` **v0.1.22**), a Laravel/Rails-inspired Go web framework. New projects
 copy this template and rename the module (`myapp`). It ships with a router (controllers, named routes, groups,
 middleware groups, before/after actions), Go templates with a base layout and `{{component}}` partials, an
 ActiveRecord-style ORM on SQLite (or PostgreSQL) with SQL migrations, validation from `validate` tags with messages in
@@ -51,11 +51,12 @@ docs/                                    Swagger
 | Build | `go build -o myapp .` |
 | Everything that must be green | `gofmt -l . && go vet ./... && go test ./...` |
 | Migrations / new migration | `art migrate` / `art make:migration <name>` |
+| Undo the last migrations / see what has run | `art migrate:rollback [--step=N]` / `art migrate:status` |
 | Generators | `art make:controller`, `make:apicontroller`, `make:model`, `make:middleware`, `make:job`, `make:hub` |
 | Self-signed certificate | `art make:cert localhost` (or `mkcert -cert-file cert.pem -key-file key.pem localhost`) |
 | Going docs for the installed version | `.agents/skills/writing-going-apps/scripts/going-docs.sh [package]` |
 
-Going stops without `.env`: copy `internal/config/example.env` to `.env` and set `APP_KEY` (`openssl rand -hex 32`).
+Going stops without `.env` or without an `APP_KEY` in it: copy `example.env` to `.env` and set the key (`openssl rand -hex 32`).
 The app always runs HTTPS with `cert.pem`/`key.pem` in the repo root. Start it from the repo root: views, assets and
 migrations are read relative to it.
 
@@ -82,7 +83,7 @@ migrations are read relative to it.
 
 - Commit `.env`, `cert.pem`, `key.pem`, `internal/data/*.db`, uploads or `tmp/`; log secrets.
 - Commit or deploy a local `replace` of going_internal, or change going_internal from an app.
-- Edit a migration that has run; a change is a new migration.
+- Edit a migration that has run; a change is a new migration. Roll back a real database without asking.
 - Rename something that is stored: an `EventName`, a listener's name (pin it with `events.Name`), a permission or an
   activity action.
 - Fetch a URL the client supplied, or render outside HTML directly in a page.
@@ -94,8 +95,8 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 
 - `writing-going-apps` — Finding the installed Going docs (`going-docs.sh`), layers, where things live,
   controllers, dependency injection, and the end-to-end recipe for a new feature.
-- `database-and-models` — ORM rows, rich models that save themselves, reads and pagination, transactions, SQL
-  migrations and the Going ORM gotchas.
+- `database-and-models` — ORM rows, casts, encrypted columns, callbacks, rich models that save themselves, reads and
+  pagination, transactions, SQL migrations with rollback and the Going ORM gotchas.
 - `routes-and-urls` — `web.go` and groups, action parameters by position, and named routes everywhere.
 - `validation-and-forms` — `forms.<Model>Form` with every rule as a tag, custom rules and `rules.json` messages.
 - `auth-and-security` — Login and database sessions, public routes, CSRF work-arounds, permissions, data that belongs to someone,

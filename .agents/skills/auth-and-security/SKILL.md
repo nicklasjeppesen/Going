@@ -29,10 +29,15 @@ Going's docs: `.agents/skills/writing-going-apps/scripts/going-docs.sh middlewar
 - Rate-limit login, password reset and anything that sends a mail or a code (`middleware.RateLimit`), per account
   and per IP. A "forgot password" form answers the same whether the email exists or not; its link is a random token
   stored as a hash, used once, valid for a short time.
+- **Passwords** are hashed with `security.HashPassword` and checked with `security.CheckPasswordhash`, never compared
+  or stored any other way. A password can have any length (from v0.1.22); keep `max=200` in the forms.
+- **`APP_KEY`** signs and encrypts Going's session cookie (flash, errors, old input). `app.Start()` stops when it is
+  missing, or is only a comment: `.env` reads `APP_KEY= # text` as the key `# text`. Code that runs without `Start()`,
+  like a test, gets a random key. The template's logins are rows in `sessions` and don't use it.
 - Never log secrets, passwords, tokens or codes. Mark secret row fields `json:"-"` and `hidden:"true"`.
 - Links in mails use a configured public URL, never the request's Host.
 
-## CSRF (checked against v0.1.18)
+## CSRF (checked against v0.1.22)
 
 - `middleware.CsrfMiddleware` is in the web middleware group. Forms include `{{csrf_token .}}`; JS `fetch` POSTs
   send `csrf_token` in the body (form-encoded or JSON).
@@ -76,8 +81,9 @@ Going's docs: `.agents/skills/writing-going-apps/scripts/going-docs.sh middlewar
 - **Never fetch a URL the client supplied** (SSRF). Outside requests go to fixed hosts. If a feature needs a
   user's URL (a calendar subscription), allow only public `https`, check the resolved IP is not
   private/loopback/link-local when you dial, re-check redirects, and cap the size and time.
-- Secrets (API keys, tokens, passwords for outside services) are encrypted with `APP_KEY` before they are stored,
-  and read from the environment, never committed.
+- Secrets the app stores (API keys, tokens, passwords for outside services) and sensitive personal data go in an
+  `Encrypted` column (`database-and-models`), hidden with `json:"-"`. The app's own secrets are read from the
+  environment, never committed. Users' passwords are hashed, not encrypted.
 - Escape everything in templates; use `template.HTML` only for markup you built from escaped parts, or that you
   sanitized (e.g. bluemonday) before storing and again before showing.
 - HTML from outside (mail) is sanitized and shown only in a sandboxed iframe with a strict CSP; never render it

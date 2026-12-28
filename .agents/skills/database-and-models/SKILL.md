@@ -1,6 +1,6 @@
 ---
 name: database-and-models
-description: Builds ORM rows, rich models that save themselves, reads, transactions, pagination and SQL migrations on Going's ORM (SQLite or PostgreSQL), with the Going ORM pitfalls to avoid. Use when adding or changing a table, a migration, a row under models/db, a model or a read.
+description: Builds ORM rows, casts, encrypted columns, callbacks, rich models that save themselves, reads, transactions, pagination and SQL migrations with rollback on Going's ORM (SQLite or PostgreSQL), with the Going ORM pitfalls to avoid. Use when adding or changing a table, a migration, a row under models/db, a model or a read, or when a column must be encrypted.
 ---
 
 # Database, models and migrations
@@ -15,12 +15,80 @@ column to a field. Relations use the aliases in `models/db/modelbase.go` (`Belon
 `BelongsToMany`, `BelongsToMorph`, `HasManyMorph`).
 
 - Query: `Post{}.DB(ctx).Where("id", id).First()` (`IsEmpty()` when not found), `.Get()`, `.OrderBy(…)`,
-  `.WhereIn(…)`, `.With("Author")`, `.WithCount(…)`, `.Count()`, `.Exists()`.
+  `.WhereIn("id", ids)` (`ids` is a `[]any`), `.With("Author")`, `.WithCount(…)`, `.Count()`, `.Exists()`.
 - Insert: `Post{…}.DB(ctx)` with **every** field set, then `Save()`. Change: load it, change fields, `Update()`.
   Remove: `Delete()`.
 - Paginate: `Post{}.DB(ctx).OrderByDesc("id").Paginate(r.PageNumber(), 20)` gives a `db.Page` (`Items`,
   `HasNext`, `NextPage()`); `r.PageURL(n)` and `r.Paginated(page)` build links and JSON. Always order before you
   paginate, with a unique tie-breaker.
+
+## Column types, casts and NULL (from v0.1.19)
+
+An app whose `go.mod` names an older Going has none of this: upgrade it first (`upgrading-going`).
+
+- `string`, `int64`, `float64`, `bool` and `time.Time` fields map with just `&row.Field`. Any other type needs a cast
+  in `columns()`, and panics on read without one:
+
+  ```go
+  "status":     Enum(&post.Status, StatusDraft, StatusPublished), // type Status string, or int/int64
+  "settings":   JSON(&post.Settings),                             // struct, slice or map in a TEXT/JSONB column
+  "deleted_at": Nullable(&post.DeletedAt),                        // *time.Time, nil is NULL
+  ```
+
+- `Enum`: `Save`/`Update` return an error for a value that isn't listed, also an unset `""`/`0`. Any value can be
+  read. Prefer text; with `iota` start at 1 and only add values at the end.
+- `JSON`: a nil slice, map or pointer is written as NULL, so set an empty one when the column is `NOT NULL`.
+- `Nullable` only when "no value" differs from `''`/`0` (`deleted_at`, an optional foreign key). A plain field reads
+  NULL as its zero value, and `Update()` keeps it NULL until the field is changed.
+- **Times are UTC on PostgreSQL** (from v0.1.21), both what Going writes and `DEFAULT CURRENT_TIMESTAMP`. Show them with
+  `.In(location)`. A `DATE` column gets the date in UTC, so make dates in UTC
+  (`time.Date(year, month, day, 0, 0, 0, 0, time.UTC)`), never from a local midnight. Raw SQL isn't converted: pass
+  `moment.UTC()`.
+- Query NULL with `.WhereNull("deleted_at")` / `.WhereNotNull("deleted_at")` (also on `HasMany`, `HasOne` and
+  `BelongsToMany` relations). `Where("deleted_at", nil)` never matches.
+- Your own cast implements `Cast`: `ToDatabase() (any, error)` and `FromDatabase(value any) error`.
+
+## Encrypted columns (from v0.1.20)
+
+For personal data and secrets that must not be readable in the database or its backups. Text fields only:
+
+```go
+"cpr":       Encrypted(&patient.Cpr),  // TEXT
+"cpr_index": BlindIndex(&patient.Cpr), // TEXT, only when you search for it
+```
+
+- Needs `DB_ENCRYPTION_KEYS` in the environment (`openssl rand -base64 32`). Without the key the data is lost.
+  Several keys are separated by commas: the first encrypts, all of them decrypt and search.
+- Hide the field with `json:"-"`: `ToJson()` shows the plain text.
+- **Search** with `.WhereEncrypted("cpr", value)`, naming the encrypted column, not the index. Exact matches only, and
+  case counts: normalise the text the same way before saving and searching. `Where`, `WhereIn`, `Or`, `OrderBy` and
+  `CountBy` on the column fail the query; `WhereNull`/`WhereNotNull` work.
+- To search on a part (the last four digits), give it its own field with `Encrypted` and `BlindIndex`. No `LIKE`: narrow
+  the rows with a plain column and search them in Go.
+- The index shows which rows share a value, so never use it for a field with few possible values. Its column must
+  allow `NULL` (an empty text has no index). That is an exception to "every column `NOT NULL`" below. `UNIQUE` works.
+- Never rename the table or the column: the values can't be read afterwards. Existing plain text isn't encrypted for
+  you: add a new column and copy it over in Go.
+
+## Callbacks (from v0.1.20)
+
+`BeforeSave`, `BeforeCreate`, `BeforeUpdate` and `BeforeDelete` on the **row** (`models/db`) run right before the
+write, what they change is written, and an error stops it:
+
+```go
+func (user *User) BeforeSave(ctx context.Context) error {
+	user.Email = strings.ToLower(strings.TrimSpace(user.Email))
+	return nil
+}
+```
+
+- Use them only to keep the row itself right however it is written: normalise a text, set a default, make a slug.
+  Behaviour, access and domain events stay in the model, and side effects in listeners. There are no After callbacks.
+- `Save()` runs `BeforeSave`, `BeforeCreate`; `Update()` runs `BeforeSave`, `BeforeUpdate`; `Delete()` on a loaded row
+  runs `BeforeDelete`. A `Delete()` on a query, raw SQL and `Attach`/`Detach` run none.
+- On the rich model around the row they never run. Use a pointer receiver, or the changes are lost. A method with one
+  of the names but another signature makes the write fail.
+- `ctx` follows `db.Transaction`. A callback can't write its own row: just change the fields.
 
 ## Models save themselves
 
@@ -31,7 +99,7 @@ column to a field. Relations use the aliases in `models/db/modelbase.go` (`Belon
   repository, no command, no service.
 - Reads are plain functions in the model package that return the model (`postmodel.Find(ctx, id)`,
   `postmodel.Recent(ctx, 20)`), so templates call the same methods the behaviour uses.
-- The model trims text where it saves (controllers never trim).
+- The model trims text where it saves, or the row does in `BeforeSave` (controllers never trim).
 
 ## Data access
 
@@ -49,7 +117,7 @@ column to a field. Relations use the aliases in `models/db/modelbase.go` (`Belon
   pivot tables without data have no id and are written with a `BelongsToMany` relation's `Attach`/`Detach`.
 - A row field can't be called `Value` (it is the ORM's own method): use `Content` for a `value` column.
 - Load many at once: one `WhereIn` per kind of related row, never a query per row.
-- Every column `NOT NULL` with `''`/`0` as "none".
+- Every column `NOT NULL` with `''`/`0` as "none", except one mapped with `Nullable`.
 
 ## Transactions
 
@@ -63,27 +131,49 @@ column to a field. Relations use the aliases in `models/db/modelbase.go` (`Belon
 ## Migrations
 
 - Plain SQL in `internal/database/migrations/scripts/`, named `YYYYMMDDHHMMSS_<name>.sql` (`art make:migration`),
-  run by `art migrate` and at start-up. Going records migrations by **filename**.
+  run by `art migrate` (the template doesn't run them at start-up). Going records migrations by **filename**.
+- What it does goes under `-- +up`, and how to undo it under `-- +down` (from v0.1.20):
+
+  ```sql
+  -- +up
+  ALTER TABLE posts ADD COLUMN slug TEXT NOT NULL DEFAULT '';
+  -- +down
+  ALTER TABLE posts DROP COLUMN slug;
+  ```
+
+- `art migrate:rollback` undoes everything the last `art migrate` ran, `--step=N` the last N migrations, and
+  `art migrate:status` shows what has run. A rollback deletes the data in what it drops: never run one on a real
+  database without asking.
+- A file with markers runs in a transaction, so a failing one leaves nothing behind. `-- +no-transaction` turns that
+  off, for `PRAGMA foreign_keys` (an error without it) and PostgreSQL's `CONCURRENTLY`.
+- A file without markers runs as before: all of it, without a transaction, and it can't be rolled back.
 - A comment on top saying what the table is; `id INTEGER PRIMARY KEY AUTOINCREMENT` first, `created_at` and
   `updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` last; indexes and any fixed default rows. Sample data goes
   in a seeder, never in a migration.
-- **A migration that has run anywhere shared is never edited**; a change is a new migration. Before the first
+- **A migration that has run anywhere shared is never edited**; a change is a new migration. (Adding the
+  markers and a `-- +down` to an old one is fine: it doesn't run again.) Before the first
   deploy you may squash them into one file per table, written as the table is now.
 - SQLite can't change a CHECK or drop a column with a `REFERENCES`: rebuild the table (create `x_new`, copy, drop,
-  rename) in a new migration; set `PRAGMA foreign_keys = OFF` first if other tables reference it.
+  rename) in a new migration; if other tables reference it, add `-- +no-transaction` and start with
+  `PRAGMA foreign_keys = OFF`.
 - Try a migration on a copy of the database before it reaches the real one:
-  `sqlite3 internal/data/app.db ".backup /tmp/copy.db" && sqlite3 /tmp/copy.db < <new>.sql`.
+  `sqlite3 internal/data/app.db ".backup /tmp/copy.db" && DB_PATH=/tmp/copy.db art migrate`, and then
+  `DB_PATH=/tmp/copy.db art migrate:rollback`. Never run the file with `sqlite3`: it would run `-- +down` too.
 
-## Going ORM gotchas (checked against v0.1.18)
+## Going ORM gotchas (checked against v0.1.22)
 
 - `Save()` always inserts, also on a row loaded with `First()` — use `Update()` for changes, or you get a duplicate.
 - `Save()` never writes the `id` column: design so a row never needs a chosen id (save it, then point at its id).
 - The ORM writes every column: set all fields (also enum-like ones) before `Save()`/`Update()`, or a `CHECK` fails.
-- A row's own columns can only be `string`, `int64` or `float64`: no NULL, `bool` (flags are `int64` 0/1),
-  `[]byte`/BLOB or `time.Time`. A column declared `TIMESTAMP` comes back as `time.Time` and breaks the row, so the
-  only timestamps are `created_at`/`updated_at` (`Update()` sets `updated_at`), and other times are `TEXT`.
+- A field's type has to match its column: a `TIMESTAMP` column needs a `time.Time` and a `BOOLEAN` one a `bool`, or
+  reading the row panics. `Update()` sets `updated_at`. There is no cast for `[]byte`/BLOB.
 - **A failed read looks like "not found"**: `First()` logs the SQL error and gives the empty row, `Get()` an empty
-  list. Writes (`Save`, `Update`, `Delete`) return their error; check it.
+  list. `Err()` tells them apart: `row.Err()` after `First()`, and `query.Err()` after `query.Get()` or
+  `query.Paginate(…)` (keep the query in a variable). It covers `With`/`WithCount` and unreadable casts too. Writes
+  (`Save`, `Update`, `Delete`) return their error; check it.
+- `DB_CONNECTION` is `sqlite` or `Postgres` with a capital P; `postgres` panics.
+- `Delete()` on a query that isn't a loaded row deletes everything it matches, and the whole table without conditions:
+  check `IsEmpty()` before `row.Delete()`.
 - `row.Select(query)` takes no parameters and gives maps: don't use it.
 - `WhereIn` with an empty list matches no rows.
 - `GetName()` singularizes by stripping `s`/`es` (`files` → `fil`, `notes` → `not`). Morph relations build column

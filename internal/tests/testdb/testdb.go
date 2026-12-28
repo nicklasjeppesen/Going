@@ -3,18 +3,18 @@
 package testdb
 
 import (
+	"context"
 	"database/sql"
 	"net/http"
-	"os"
 	"path/filepath"
 	"runtime"
-	"sort"
 	"sync"
 	"testing"
 
 	providerRoute "myapp/internal/app/providers/route"
 
 	_ "github.com/mattn/go-sqlite3"
+	"github.com/nicklasjeppesen/going_internal/super/db/drivers"
 )
 
 // Root is the repo's root, found from this file's place, so it works from any
@@ -36,24 +36,18 @@ func Open(t *testing.T) *sql.DB {
 	}
 	t.Cleanup(func() { conn.Close() })
 
-	scripts := filepath.Join(Root(), "internal", "database", "migrations", "scripts")
-	files, _ := filepath.Glob(filepath.Join(scripts, "*.sql"))
-	if len(files) == 0 {
-		t.Fatal("no migrations in " + scripts)
-	}
-	sort.Strings(files)
-	for _, file := range files {
-		sqlText, err := os.ReadFile(file)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := conn.Exec(string(sqlText)); err != nil {
-			t.Fatalf("%s: %v", file, err)
-		}
-	}
-
 	t.Setenv("DB_CONNECTION", "sqlite")
 	t.Setenv("DB_PATH", "file:"+path)
+
+	// Going runs them, as art migrate does: it knows which part of a file to run.
+	scripts := filepath.Join(Root(), "internal", "database", "migrations", "scripts")
+	if files, _ := filepath.Glob(filepath.Join(scripts, "*.sql")); len(files) == 0 {
+		t.Fatal("no migrations in " + scripts)
+	}
+	if err := drivers.DefaultDBConnection(context.Background()).Driver.Migrate(scripts); err != nil {
+		t.Fatal(err)
+	}
+
 	Routes()
 	return conn
 }

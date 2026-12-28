@@ -55,6 +55,39 @@ Release notes from earlier upgrades:
 - v0.1.18: named routes (`route.MustURL`, `route.To`, `RedirectRoute(…).Param/.Query/.Fragment`, `c.Route`,
   `{{route}}`, `VerifyGoFiles`/`VerifyTemplates`); `Paginate(page, perPage)` with `r.PageNumber()`/`r.Paginated`
   (the old `Pagination(r, n)` is gone); a failed SQL read no longer stops the server.
+- v0.1.19: casts `JSON`, `Nullable`, `Enum` and your own
+  `Cast`; `bool` and `time.Time` columns; `WhereNull`/`WhereNotNull`; `Err()` after `First()`/`Get()`;
+  `Update()`/`Delete()` on a loaded row only use its id; NULL stays NULL through an `Update()`; filters
+  work on `HasOne` and `WherePivotIn` keeps the other pivot filters. To check in the app:
+  - reading a column into another field type (`int32`, a slice) now panics instead of being skipped: use a cast;
+  - a nil pointer to a plain value is `null` in `ToJson()`, not `""`;
+  - an own `IDrivers` needs `Clone`, `ReadError_`, `WhereNull_` and `WhereNotNull_`.
+- v0.1.20: encrypted columns (`Encrypted`, `BlindIndex`, `WhereEncrypted`); callbacks on rows (`BeforeSave`,
+  `BeforeCreate`, `BeforeUpdate`, `BeforeDelete`); `-- +up`/`-- +down` in migrations, `art migrate:rollback` and
+  `art migrate:status`. To check in the app:
+  - test helpers and scripts that run the migration files themselves would run `-- +down` too: use Going's `Migrate`,
+    as `internal/tests/testdb` does;
+  - `art migrate` exits with an error code when a migration fails, so a deploy script can stop there;
+  - a row method already called `BeforeSave` (or one of the others) now runs, and fails the write when it isn't a
+    `func(context.Context) error`;
+  - a comment line in a migration that is only `-- +word` is read as a marker;
+  - an own `IDrivers` needs `Rollback` and `MigrationStatus`.
+- v0.1.21 (PostgreSQL only): times are written, compared and read in UTC; `art` works without the app importing
+  `lib/pq`; `DB_PORT` is read. To check in the app:
+  - rows already in `TIMESTAMP` columns were stored in local time (`updated_at` in the app's zone, `created_at` in the
+    server's) and aren't changed. If those zones weren't UTC, convert them once, with the app stopped and a backup
+    taken, and ask before you do it on a real database:
+    `UPDATE posts SET updated_at = updated_at AT TIME ZONE 'Europe/Copenhagen' AT TIME ZONE 'UTC'`;
+  - `TIMESTAMPTZ` columns were always right, but are now read in UTC: add `.In(location)` where a time is shown;
+  - a local `time.Time` saved in a `DATE` column gives the date in UTC, which can be the day before;
+  - a wrong `DB_PORT` in `.env` was ignored before and is used now. A port written in `DB_HOST` still wins.
+- v0.1.22 (security, upgrade every app): the app never signs with an empty `APP_KEY`, and `HashPassword` takes
+  passwords of any length. To check in the app:
+  - `app.Start()` stops when `APP_KEY` is missing or a comment. An `.env` copied from an older `example.env` has the
+    comment `# used to authenticate the user` as its key: set a real one (`openssl rand -hex 32`) in every environment
+    **before** you deploy. Never print the key when you check it;
+  - a password over 72 bytes was stored as an empty hash, so the user can't log in. Find them with
+    `SELECT id, email FROM users WHERE password = ''`, and let them choose a new password.
 
 ## 5. Verify
 
