@@ -7,11 +7,12 @@ description: Runs a Going app in a container or behind a reverse proxy — TLS, 
 
 Going's docs: `.agents/skills/writing-going-apps/scripts/going-docs.sh app`.
 
-- **TLS**: `app.NewApp()` always sets `UseTLS = true` (checked against v0.1.21), and locally the app runs HTTPS with
+- **TLS**: `app.NewApp()` always sets `UseTLS = true` (checked against v0.1.22), and locally the app runs HTTPS with
   `cert.pem`/`key.pem` in the repo root (`art make:cert localhost`, or `mkcert` for a trusted one). Behind a reverse
   proxy that terminates HTTPS (Docker hosts, PaaS), set it from the environment after `NewApp()`:
   `app.UseTLS = os.Getenv("APP_TLS") != "false"`, and map the platform's `PORT` to `APP_PORT`.
-- **`.env` must exist** (Going stops without it; an empty one is fine in a container). Read secrets (`APP_KEY`, API
+- **`.env` must exist** (Going stops without it; an empty one is fine in a container when the environment has the values;
+  without an `APP_KEY` the app stops too). Read secrets (`APP_KEY`, API
   keys, mail passwords) from the environment; never bake them into the image or commit them. Make `APP_KEY` with
   `openssl rand -hex 32`, and keep it: it signs and encrypts.
 - **`DB_ENCRYPTION_KEYS`**, when a row has `Encrypted` columns (`openssl rand -base64 32`): keep a copy, but not with the

@@ -160,7 +160,7 @@ func (user *User) BeforeSave(ctx context.Context) error {
   `sqlite3 internal/data/app.db ".backup /tmp/copy.db" && DB_PATH=/tmp/copy.db art migrate`, and then
   `DB_PATH=/tmp/copy.db art migrate:rollback`. Never run the file with `sqlite3`: it would run `-- +down` too.
 
-## Going ORM gotchas (checked against v0.1.21)
+## Going ORM gotchas (checked against v0.1.22)
 
 - `Save()` always inserts, also on a row loaded with `First()` — use `Update()` for changes, or you get a duplicate.
 - `Save()` never writes the `id` column: design so a row never needs a chosen id (save it, then point at its id).

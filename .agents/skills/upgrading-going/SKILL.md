@@ -81,6 +81,13 @@ Release notes from earlier upgrades:
   - `TIMESTAMPTZ` columns were always right, but are now read in UTC: add `.In(location)` where a time is shown;
   - a local `time.Time` saved in a `DATE` column gives the date in UTC, which can be the day before;
   - a wrong `DB_PORT` in `.env` was ignored before and is used now. A port written in `DB_HOST` still wins.
+- v0.1.22 (security, upgrade every app): the app never signs with an empty `APP_KEY`, and `HashPassword` takes
+  passwords of any length. To check in the app:
+  - `app.Start()` stops when `APP_KEY` is missing or a comment. An `.env` copied from an older `example.env` has the
+    comment `# used to authenticate the user` as its key: set a real one (`openssl rand -hex 32`) in every environment
+    **before** you deploy. Never print the key when you check it;
+  - a password over 72 bytes was stored as an empty hash, so the user can't log in. Find them with
+    `SELECT id, email FROM users WHERE password = ''`, and let them choose a new password.
 
 ## 5. Verify
 

@@ -29,10 +29,15 @@ Going's docs: `.agents/skills/writing-going-apps/scripts/going-docs.sh middlewar
 - Rate-limit login, password reset and anything that sends a mail or a code (`middleware.RateLimit`), per account
   and per IP. A "forgot password" form answers the same whether the email exists or not; its link is a random token
   stored as a hash, used once, valid for a short time.
+- **Passwords** are hashed with `security.HashPassword` and checked with `security.CheckPasswordhash`, never compared
+  or stored any other way. A password can have any length (from v0.1.22); keep `max=200` in the forms.
+- **`APP_KEY`** signs and encrypts Going's session cookie (flash, errors, old input). `app.Start()` stops when it is
+  missing, or is only a comment: `.env` reads `APP_KEY= # text` as the key `# text`. Code that runs without `Start()`,
+  like a test, gets a random key. The template's logins are rows in `sessions` and don't use it.
 - Never log secrets, passwords, tokens or codes. Mark secret row fields `json:"-"` and `hidden:"true"`.
 - Links in mails use a configured public URL, never the request's Host.
 
-## CSRF (checked against v0.1.21)
+## CSRF (checked against v0.1.22)
 
 - `middleware.CsrfMiddleware` is in the web middleware group. Forms include `{{csrf_token .}}`; JS `fetch` POSTs
   send `csrf_token` in the body (form-encoded or JSON).

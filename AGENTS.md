@@ -1,7 +1,7 @@
 # AGENTS.md
 
 This is the **Going starter template**: a minimal app on the Going framework
-(`github.com/nicklasjeppesen/going_internal` **v0.1.21**), a Laravel/Rails-inspired Go web framework. New projects
+(`github.com/nicklasjeppesen/going_internal` **v0.1.22**), a Laravel/Rails-inspired Go web framework. New projects
 copy this template and rename the module (`myapp`). It ships with a router (controllers, named routes, groups,
 middleware groups, before/after actions), Go templates with a base layout and `{{component}}` partials, an
 ActiveRecord-style ORM on SQLite (or PostgreSQL) with SQL migrations, validation from `validate` tags with messages in
@@ -56,7 +56,7 @@ docs/                                    Swagger
 | Self-signed certificate | `art make:cert localhost` (or `mkcert -cert-file cert.pem -key-file key.pem localhost`) |
 | Going docs for the installed version | `.agents/skills/writing-going-apps/scripts/going-docs.sh [package]` |
 
-Going stops without `.env`: copy `example.env` to `.env` and set `APP_KEY` (`openssl rand -hex 32`).
+Going stops without `.env` or without an `APP_KEY` in it: copy `example.env` to `.env` and set the key (`openssl rand -hex 32`).
 The app always runs HTTPS with `cert.pem`/`key.pem` in the repo root. Start it from the repo root: views, assets and
 migrations are read relative to it.
 
