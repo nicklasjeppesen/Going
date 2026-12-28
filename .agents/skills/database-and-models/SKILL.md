@@ -15,12 +15,34 @@ column to a field. Relations use the aliases in `models/db/modelbase.go` (`Belon
 `BelongsToMany`, `BelongsToMorph`, `HasManyMorph`).
 
 - Query: `Post{}.DB(ctx).Where("id", id).First()` (`IsEmpty()` when not found), `.Get()`, `.OrderBy(…)`,
-  `.WhereIn(…)`, `.With("Author")`, `.WithCount(…)`, `.Count()`, `.Exists()`.
+  `.WhereIn("id", ids)` (`ids` is a `[]any`), `.With("Author")`, `.WithCount(…)`, `.Count()`, `.Exists()`.
 - Insert: `Post{…}.DB(ctx)` with **every** field set, then `Save()`. Change: load it, change fields, `Update()`.
   Remove: `Delete()`.
 - Paginate: `Post{}.DB(ctx).OrderByDesc("id").Paginate(r.PageNumber(), 20)` gives a `db.Page` (`Items`,
   `HasNext`, `NextPage()`); `r.PageURL(n)` and `r.Paginated(page)` build links and JSON. Always order before you
   paginate, with a unique tie-breaker.
+
+## Column types, casts and NULL (from v0.1.19)
+
+An app whose `go.mod` names an older Going has none of this: upgrade it first (`upgrading-going`).
+
+- `string`, `int64`, `float64`, `bool` and `time.Time` fields map with just `&row.Field`. Any other type needs a cast
+  in `columns()`, and panics on read without one:
+
+  ```go
+  "status":     Enum(&post.Status, StatusDraft, StatusPublished), // type Status string, or int/int64
+  "settings":   JSON(&post.Settings),                             // struct, slice or map in a TEXT/JSONB column
+  "deleted_at": Nullable(&post.DeletedAt),                        // *time.Time, nil is NULL
+  ```
+
+- `Enum`: `Save`/`Update` return an error for a value that isn't listed, also an unset `""`/`0`. Any value can be
+  read. Prefer text; with `iota` start at 1 and only add values at the end.
+- `JSON`: a nil slice, map or pointer is written as NULL, so set an empty one when the column is `NOT NULL`.
+- `Nullable` only when "no value" differs from `''`/`0` (`deleted_at`, an optional foreign key). A plain field reads
+  NULL as its zero value, and `Update()` keeps it NULL until the field is changed.
+- Query NULL with `.WhereNull("deleted_at")` / `.WhereNotNull("deleted_at")` (also on `HasMany`, `HasOne` and
+  `BelongsToMany` relations). `Where("deleted_at", nil)` never matches.
+- Your own cast implements `Cast`: `ToDatabase() (any, error)` and `FromDatabase(value any) error`.
 
 ## Models save themselves
 
@@ -49,7 +71,7 @@ column to a field. Relations use the aliases in `models/db/modelbase.go` (`Belon
   pivot tables without data have no id and are written with a `BelongsToMany` relation's `Attach`/`Detach`.
 - A row field can't be called `Value` (it is the ORM's own method): use `Content` for a `value` column.
 - Load many at once: one `WhereIn` per kind of related row, never a query per row.
-- Every column `NOT NULL` with `''`/`0` as "none".
+- Every column `NOT NULL` with `''`/`0` as "none", except one mapped with `Nullable`.
 
 ## Transactions
 
@@ -74,16 +96,19 @@ column to a field. Relations use the aliases in `models/db/modelbase.go` (`Belon
 - Try a migration on a copy of the database before it reaches the real one:
   `sqlite3 internal/data/app.db ".backup /tmp/copy.db" && sqlite3 /tmp/copy.db < <new>.sql`.
 
-## Going ORM gotchas (checked against v0.1.18)
+## Going ORM gotchas (checked against v0.1.19)
 
 - `Save()` always inserts, also on a row loaded with `First()` — use `Update()` for changes, or you get a duplicate.
 - `Save()` never writes the `id` column: design so a row never needs a chosen id (save it, then point at its id).
 - The ORM writes every column: set all fields (also enum-like ones) before `Save()`/`Update()`, or a `CHECK` fails.
-- A row's own columns can only be `string`, `int64` or `float64`: no NULL, `bool` (flags are `int64` 0/1),
-  `[]byte`/BLOB or `time.Time`. A column declared `TIMESTAMP` comes back as `time.Time` and breaks the row, so the
-  only timestamps are `created_at`/`updated_at` (`Update()` sets `updated_at`), and other times are `TEXT`.
+- A field's type has to match its column: a `TIMESTAMP` column needs a `time.Time` and a `BOOLEAN` one a `bool`, or
+  reading the row panics. `Update()` sets `updated_at`. There is no cast for `[]byte`/BLOB.
 - **A failed read looks like "not found"**: `First()` logs the SQL error and gives the empty row, `Get()` an empty
-  list. Writes (`Save`, `Update`, `Delete`) return their error; check it.
+  list. `Err()` tells them apart: `row.Err()` after `First()`, and `query.Err()` after `query.Get()` or
+  `query.Paginate(…)` (keep the query in a variable). It covers `With`/`WithCount` and unreadable casts too. Writes
+  (`Save`, `Update`, `Delete`) return their error; check it.
+- `Delete()` on a query that isn't a loaded row deletes everything it matches, and the whole table without conditions:
+  check `IsEmpty()` before `row.Delete()`.
 - `row.Select(query)` takes no parameters and gives maps: don't use it.
 - `WhereIn` with an empty list matches no rows.
 - `GetName()` singularizes by stripping `s`/`es` (`files` → `fil`, `notes` → `not`). Morph relations build column

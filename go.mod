@@ -5,7 +5,8 @@ go 1.27.0
 require (
 	github.com/go-playground/validator/v10 v10.30.2
 	github.com/lib/pq v1.12.3
-	github.com/nicklasjeppesen/going_internal v0.1.18
+	github.com/mattn/go-sqlite3 v1.14.44
+	github.com/nicklasjeppesen/going_internal v0.1.19
 	github.com/spf13/cobra v1.10.2
 	github.com/swaggo/http-swagger v1.3.4
 )
@@ -34,7 +35,6 @@ require (
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/joho/godotenv v1.5.1 // indirect
 	github.com/leodido/go-urn v1.4.0 // indirect
-	github.com/mattn/go-sqlite3 v1.14.44 // indirect
 	github.com/spf13/pflag v1.0.10 // indirect
 	github.com/swaggo/files v1.0.1 // indirect
 	github.com/swaggo/swag v1.16.6 // indirect

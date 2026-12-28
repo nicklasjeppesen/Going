@@ -55,6 +55,13 @@ Release notes from earlier upgrades:
 - v0.1.18: named routes (`route.MustURL`, `route.To`, `RedirectRoute(…).Param/.Query/.Fragment`, `c.Route`,
   `{{route}}`, `VerifyGoFiles`/`VerifyTemplates`); `Paginate(page, perPage)` with `r.PageNumber()`/`r.Paginated`
   (the old `Pagination(r, n)` is gone); a failed SQL read no longer stops the server.
+- v0.1.19: casts `JSON`, `Nullable`, `Enum` and your own
+  `Cast`; `bool` and `time.Time` columns; `WhereNull`/`WhereNotNull`; `Err()` after `First()`/`Get()`;
+  `Update()`/`Delete()` on a loaded row only use its id; NULL stays NULL through an `Update()`; filters
+  work on `HasOne` and `WherePivotIn` keeps the other pivot filters. To check in the app:
+  - reading a column into another field type (`int32`, a slice) now panics instead of being skipped: use a cast;
+  - a nil pointer to a plain value is `null` in `ToJson()`, not `""`;
+  - an own `IDrivers` needs `Clone`, `ReadError_`, `WhereNull_` and `WhereNotNull_`.
 
 ## 5. Verify
 
