@@ -1,6 +1,6 @@
 ---
 name: database-and-models
-description: Builds ORM rows, casts, encrypted columns, callbacks, rich models that save themselves, reads, transactions, pagination and SQL migrations with rollback on Going's ORM (SQLite or PostgreSQL), with the Going ORM pitfalls to avoid. Use when adding or changing a table, a migration, a row under models/db, a model or a read, or when a column must be encrypted.
+description: Builds ORM rows, casts, encrypted columns, soft delete, callbacks, rich models that save themselves, reads, transactions, pagination and SQL migrations with rollback on Going's ORM (SQLite or PostgreSQL), with the Going ORM pitfalls to avoid. Use when adding or changing a table, a migration, a row under models/db, a model or a read, when a column must be encrypted, or when deleted rows must be kept.
 ---
 
 # Database, models and migrations
@@ -18,6 +18,15 @@ column to a field. Relations use the aliases in `models/db/modelbase.go` (`Belon
   `.WhereIn("id", ids)` (`ids` is a `[]any`), `.With("Author")`, `.WithCount(…)`, `.Count()`, `.Exists()`.
 - Insert: `Post{…}.DB(ctx)` with **every** field set, then `Save()`. Change: load it, change fields, `Update()`.
   Remove: `Delete()`.
+- **`Or` belongs to the condition right before it** (from v0.1.23): `Where(a).Where(b).Or(c)` is `a AND (b OR c)`.
+  For anything else, use a group:
+
+  ```go
+  Post{}.DB(ctx).Where("team_id", id).WhereGroup(func(query *Post) {
+  	query.Where("status", StatusDraft).Where("author_id", userID)
+  }).OrGroup(func(query *Post) { query.Where("status", StatusPublished) })
+  // team_id = ? AND ((status = ? AND author_id = ?) OR (status = ?))
+  ```
 - Paginate: `Post{}.DB(ctx).OrderByDesc("id").Paginate(r.PageNumber(), 20)` gives a `db.Page` (`Items`,
   `HasNext`, `NextPage()`); `r.PageURL(n)` and `r.Paginated(page)` build links and JSON. Always order before you
   paginate, with a unique tie-breaker.
@@ -32,20 +41,21 @@ An app whose `go.mod` names an older Going has none of this: upgrade it first (`
   ```go
   "status":     Enum(&post.Status, StatusDraft, StatusPublished), // type Status string, or int/int64
   "settings":   JSON(&post.Settings),                             // struct, slice or map in a TEXT/JSONB column
-  "deleted_at": Nullable(&post.DeletedAt),                        // *time.Time, nil is NULL
+  "closed_at":  Nullable(&post.ClosedAt),                         // *time.Time, nil is NULL
+  "deleted_at": SoftDelete(&post.DeletedAt),                      // *time.Time, see Soft delete
   ```
 
 - `Enum`: `Save`/`Update` return an error for a value that isn't listed, also an unset `""`/`0`. Any value can be
   read. Prefer text; with `iota` start at 1 and only add values at the end.
 - `JSON`: a nil slice, map or pointer is written as NULL, so set an empty one when the column is `NOT NULL`.
-- `Nullable` only when "no value" differs from `''`/`0` (`deleted_at`, an optional foreign key). A plain field reads
+- `Nullable` only when "no value" differs from `''`/`0` (`closed_at`, an optional foreign key). A plain field reads
   NULL as its zero value, and `Update()` keeps it NULL until the field is changed.
 - **Times are UTC on PostgreSQL** (from v0.1.21), both what Going writes and `DEFAULT CURRENT_TIMESTAMP`. Show them with
   `.In(location)`. A `DATE` column gets the date in UTC, so make dates in UTC
   (`time.Date(year, month, day, 0, 0, 0, 0, time.UTC)`), never from a local midnight. Raw SQL isn't converted: pass
   `moment.UTC()`.
-- Query NULL with `.WhereNull("deleted_at")` / `.WhereNotNull("deleted_at")` (also on `HasMany`, `HasOne` and
-  `BelongsToMany` relations). `Where("deleted_at", nil)` never matches.
+- Query NULL with `.WhereNull("closed_at")` / `.WhereNotNull("closed_at")` (also on `HasMany`, `HasOne` and
+  `BelongsToMany` relations). `Where("closed_at", nil)` never matches.
 - Your own cast implements `Cast`: `ToDatabase() (any, error)` and `FromDatabase(value any) error`.
 
 ## Encrypted columns (from v0.1.20)
@@ -70,6 +80,22 @@ For personal data and secrets that must not be readable in the database or its b
 - Never rename the table or the column: the values can't be read afterwards. Existing plain text isn't encrypted for
   you: add a new column and copy it over in Go.
 
+## Soft delete (from v0.1.23)
+
+When deleted rows must be possible to get back, map a `*time.Time` with `SoftDelete`, on a column that allows `NULL`
+(`deleted_at TIMESTAMP NULL`). Never filter on `deleted_at` yourself:
+
+- `Delete()` marks the row, `Restore()` brings it back and `ForceDelete()` removes it. On a query they work on every row
+  it matches.
+- `Get`, `First`, `Count`, `Exists`, `CountBy`, `Paginate` and relations to the row leave deleted ones out.
+  `.WithDeleted()` includes them and `.OnlyDeleted()` finds nothing else, also inside a relation method:
+  `post.BelongsTo(User{}.DB(post.GetCtx()).WithDeleted())`.
+- Raw SQL in `infrastructure` sees them: write `deleted_at IS NULL` there.
+- `UNIQUE` counts them. Use `CREATE UNIQUE INDEX … WHERE deleted_at IS NULL` for a value that may be used again.
+- What belongs to a deleted row stays: decide what happens to it. `ON DELETE CASCADE` only runs with `ForceDelete()`.
+- Empty the trash in a nightly job:
+  `Post{}.DB(ctx).OnlyDeleted().Where("deleted_at", "<", time.Now().AddDate(0, 0, -30)).ForceDelete()`.
+
 ## Callbacks (from v0.1.20)
 
 `BeforeSave`, `BeforeCreate`, `BeforeUpdate` and `BeforeDelete` on the **row** (`models/db`) run right before the
@@ -84,8 +110,8 @@ func (user *User) BeforeSave(ctx context.Context) error {
 
 - Use them only to keep the row itself right however it is written: normalise a text, set a default, make a slug.
   Behaviour, access and domain events stay in the model, and side effects in listeners. There are no After callbacks.
-- `Save()` runs `BeforeSave`, `BeforeCreate`; `Update()` runs `BeforeSave`, `BeforeUpdate`; `Delete()` on a loaded row
-  runs `BeforeDelete`. A `Delete()` on a query, raw SQL and `Attach`/`Detach` run none.
+- `Save()` runs `BeforeSave`, `BeforeCreate`; `Update()` runs `BeforeSave`, `BeforeUpdate`; `Delete()` and
+  `ForceDelete()` on a loaded row run `BeforeDelete`. A `Delete()` on a query, raw SQL and `Attach`/`Detach` run none.
 - On the rich model around the row they never run. Use a pointer receiver, or the changes are lost. A method with one
   of the names but another signature makes the write fail.
 - `ctx` follows `db.Transaction`. A callback can't write its own row: just change the fields.
@@ -160,11 +186,16 @@ func (user *User) BeforeSave(ctx context.Context) error {
   `sqlite3 internal/data/app.db ".backup /tmp/copy.db" && DB_PATH=/tmp/copy.db art migrate`, and then
   `DB_PATH=/tmp/copy.db art migrate:rollback`. Never run the file with `sqlite3`: it would run `-- +down` too.
 
-## Going ORM gotchas (checked against v0.1.22)
+## Going ORM gotchas (checked against v0.1.24)
 
 - `Save()` always inserts, also on a row loaded with `First()` — use `Update()` for changes, or you get a duplicate.
 - `Save()` never writes the `id` column: design so a row never needs a chosen id (save it, then point at its id).
-- The ORM writes every column: set all fields (also enum-like ones) before `Save()`/`Update()`, or a `CHECK` fails.
+- `Save()` writes every column: set all fields (also enum-like ones) first, or a `CHECK` fails.
+- **`Update()` writes only the columns you changed on a loaded row** (from v0.1.23), so others' changes to the same row
+  survive. On a row you didn't load it writes them all and empties the rest: always load it first.
+- `Update()` returns an error for a row that doesn't exist: `errors.Is(err, sql.ErrNoRows)`.
+- **Column names and operators are checked** (from v0.1.23): `OrderBy("name DESC")` and `OrderBy("RANDOM()")` fail the
+  query. Write `OrderByDesc("name")`, and other expressions as raw SQL in `infrastructure`.
 - A field's type has to match its column: a `TIMESTAMP` column needs a `time.Time` and a `BOOLEAN` one a `bool`, or
   reading the row panics. `Update()` sets `updated_at`. There is no cast for `[]byte`/BLOB.
 - **A failed read looks like "not found"**: `First()` logs the SQL error and gives the empty row, `Get()` an empty
@@ -180,5 +211,6 @@ func (user *User) BeforeSave(ctx context.Context) error {
   names from it, so set `SystemFields.Name` in `DB()` when the table name doesn't singularize cleanly.
 - `BelongsToMorph` + `With(...)` + `First()` panics on an empty or unknown `*_type`; `Get()` just gives a nil
   `Item()`. Keep morph type columns `NOT NULL` with a `CHECK`, and use `Get()` for lists.
-- `With("Name")` calls the model method with exactly that name by reflection.
+- `With("Name")` calls the model method with exactly that name by reflection. A misspelt one gives an error in `Err()`
+  and in the log.
 - `SetRelationshipHolder` appends; `GetCtx` panics on a row built without `DB()` (check `ParentDB != nil`).
