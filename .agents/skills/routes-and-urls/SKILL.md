@@ -13,7 +13,7 @@ README's "Named routes and URLs".
 - Web routes are in `internal/routes/web.go`: `webrouter.Get/Post(path, new(PostController), "Show").Name("posts.show")`.
   A part with its own prefix and middleware is a group, `webrouter.Group("/admin").Middleware(requireAdmin)`
   (groups nest and inherit middleware; see `web.go` and `api.go`); per-route middleware with `.AddMiddleware(…)`.
-- Going gotcha (v0.1.22): a route's path, and the path its name stands for, is fixed when it is added, so
+- Going gotcha (v0.1.24): a route's path, and the path its name stands for, is fixed when it is added, so
   `router.Addprefix("/x")` only affects routes added after it. Use `Group`, never a prefix set on a router after
   its routes.
 - **Every route has a name**, `area.action` (`posts.index`, `posts.show`, `posts.comments.store`).

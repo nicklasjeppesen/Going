@@ -1,7 +1,7 @@
 # AGENTS.md
 
 This is the **Going starter template**: a minimal app on the Going framework
-(`github.com/nicklasjeppesen/going_internal` **v0.1.22**), a Laravel/Rails-inspired Go web framework. New projects
+(`github.com/nicklasjeppesen/going_internal` **v0.1.24**), a Laravel/Rails-inspired Go web framework. New projects
 copy this template and rename the module (`myapp`). It ships with a router (controllers, named routes, groups,
 middleware groups, before/after actions), Go templates with a base layout and `{{component}}` partials, an
 ActiveRecord-style ORM on SQLite (or PostgreSQL) with SQL migrations, validation from `validate` tags with messages in
@@ -95,16 +95,18 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 
 - `writing-going-apps` — Finding the installed Going docs (`going-docs.sh`), layers, where things live,
   controllers, dependency injection, and the end-to-end recipe for a new feature.
-- `database-and-models` — ORM rows, casts, encrypted columns, callbacks, rich models that save themselves, reads and
+- `database-and-models` — ORM rows, casts, encrypted columns, soft delete, callbacks, rich models that save themselves, reads and
   pagination, transactions, SQL migrations with rollback and the Going ORM gotchas.
 - `routes-and-urls` — `web.go` and groups, action parameters by position, and named routes everywhere.
 - `validation-and-forms` — `forms.<Model>Form` with every rule as a tag, custom rules and `rules.json` messages.
 - `auth-and-security` — Login and database sessions, public routes, CSRF work-arounds, permissions, data that belongs to someone,
   public pages, rate limits, secrets, outside requests and untrusted HTML.
-- `events-and-jobs` — Domain events and the outbox, listeners, an activity log, background jobs and websocket hubs.
+- `events-and-jobs` — Domain events and the outbox, listeners, an activity log, background jobs (at an interval
+  or at fixed times, such as every night), websocket hubs, and logging with `slog`.
 - `testing-going-apps` — The test layout, model and listener tests, the route-name and smoke tests, architecture
   rules and a separate test instance.
 - `templates-and-frontend` — Go templates and components, forms with errors, htmx, `app.js`, themed CSS, rich text
   and accessibility.
-- `running-in-production` — TLS behind a proxy, cgo for SQLite, files on disk, the data folder, health and secrets.
+- `running-in-production` — TLS behind a proxy, cgo for SQLite, files on disk, the data folder, health, secrets and log
+  settings.
 - `upgrading-going` — Bumping going_internal (or trying a local `replace`), reading what changed, and verifying.

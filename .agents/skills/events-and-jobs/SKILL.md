@@ -1,12 +1,12 @@
 ---
 name: events-and-jobs
-description: Adds domain events with Going's dispatcher and transactional outbox, listeners for side effects, an activity log with field changes, background jobs on the scheduler, and websocket hubs in a Going app. Use when something should happen after a change (a mail, a push, a log line, a follow-up), when adding a periodic job, or when adding real-time updates.
+description: Adds domain events with Going's dispatcher and transactional outbox, listeners for side effects, an activity log with field changes, background jobs at an interval or at fixed times (every night at 3), and websocket hubs in a Going app. Use when something should happen after a change (a mail, a push, a log line, a follow-up), when adding a periodic or nightly job, or when adding real-time updates.
 ---
 
 # Events, jobs and hubs
 
 Going's docs: `.agents/skills/writing-going-apps/scripts/going-docs.sh events` (and `events/outbox`, `jobs`,
-`socket`, `channels`).
+`logging`, `socket`, `channels`).
 
 ## Domain events
 
@@ -53,10 +53,26 @@ Going's docs: `.agents/skills/writing-going-apps/scripts/going-docs.sh events` (
 
 ## Jobs
 
-- A job returns `jobs.Job{Title, Interval, Runner, TerminateAfter}` (`art make:job <Name>`) and is registered in
+- A job returns `jobs.Job{Title, Interval or At, Runner, TerminateAfter}` (`art make:job <Name>`) and is registered in
   `RegisterJobs` in `internal/app/jobs/base.go`. Use `job.Ctx()` for cancellation and give HTTP clients a timeout.
-- **The scheduler runs a job only after its first interval.** Run it once yourself at start-up if its data is needed
-  right away.
+- **Every so often: `Interval: 5 * time.Minute`. At a fixed time (from v0.1.23): `At`.** Never check the clock in a job
+  that runs every minute, and don't add a cron library:
+
+  ```go
+  At: jobs.Daily("03:00").In(copenhagen),       // or jobs.Weekly(time.Monday, "07:30")
+  At: jobs.Monthly(1, "06:00").In(copenhagen),  // 31 is always the last day of the month
+  ```
+
+  Without `In` it is the server's local time, which is often UTC. `copenhagen` comes from
+  `time.LoadLocation("Europe/Copenhagen")`: check its error. A time that isn't written `"HH:MM"` panics at start-up.
+- `CreateJob` returns an error, and the job never runs, with both or neither of `Interval` and `At`, or without a
+  `Runner`: check it in `RegisterJobs` (`log.Fatal(err)`).
+- **A job never runs at start-up**: only after its first interval, or at its next time. Run it once yourself if its data
+  is needed right away.
+- **A time that passes while the app is down is skipped**, and every instance of the app runs the job. Let it handle
+  everything that is due, not "yesterday", and make it safe to run twice.
+- A panic in a job is logged and the job runs again next time (from v0.1.23). One in a goroutine the job starts still
+  stops the app. A run that is due while the previous one is still running is skipped.
 - A job resolves what it needs (interfaces) from the container. It has no user in ctx.
 - Data from outside (feeds, weather, prices) is fetched by a job and stored; pages never wait on an outside service.
 - An env flag (e.g. `JOBS_ENABLED=false`) to turn off outside fetching keeps development and tests quiet.
@@ -68,3 +84,22 @@ Going's docs: `.agents/skills/writing-going-apps/scripts/going-docs.sh events` (
 - A controller or listener sends to a hub through `channels.WebSocketMessageProvider`
   (`SendMessageToSocket(channels.Socket{URL: "/ws/x", Message: …})`).
 - Put hubs that carry personal data behind the same auth as the pages.
+- Return the error from a handler: Going logs it as `websocket handler failed` (from v0.1.24), so don't log it too, and
+  keep secret values out of its text. The browser isn't told: send it a message if the page should show it.
+- The connection stays open after an error or a panic in a handler. Unlock with `defer`, or a panic leaves the lock
+  taken.
+
+## Logging (from v0.1.23)
+
+- Log with the standard `log/slog`: a fixed message, and what varies as attributes:
+  `slog.Error("could not send the mail", "user", user.Id, "error", err)`. No logging library.
+- `Error` is something that failed and someone should look at, `Warn` something odd the app handled, `Info` something
+  normal worth knowing, `Debug` details for finding a fault.
+- **Never log secrets or personal data**: passwords, tokens, keys, a whole request, form or model. Log the id.
+- Don't log an error you return: the one who handles it logs it, once. Going already logs failed queries, panics in
+  requests, jobs and hubs, and errors from hubs.
+- `LOG_FORMAT` (`json`, `text` or empty for plain lines), `LOG_LEVEL` (`debug`, `info`, `warn`, `error`) and
+  `DB_SLOW_QUERY_MS` (500 when empty, 0 is off) are set in `.env`, see `running-in-production`. `LOG_LEVEL=debug` shows
+  every query a page runs, without its values: use it to find an N+1.
+- In a goroutine you start yourself, recover and call `logging.Panic("import panicked", recovered, debug.Stack())`
+  (`super/logging`): Going can't catch a panic there, and it stops the app.

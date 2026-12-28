@@ -88,6 +88,22 @@ Release notes from earlier upgrades:
     **before** you deploy. Never print the key when you check it;
   - a password over 72 bytes was stored as an empty hash, so the user can't log in. Find them with
     `SELECT id, email FROM users WHERE password = ''`, and let them choose a new password.
+- v0.1.23: soft delete (`SoftDelete`, `WithDeleted`, `OnlyDeleted`, `Restore`, `ForceDelete`); `WhereGroup`/`OrGroup`;
+  jobs at fixed times (`At: jobs.Daily("03:00")`); `LOG_FORMAT`, `LOG_LEVEL` and `DB_SLOW_QUERY_MS`; `Update()` writes
+  only changed columns; a panic in a job no longer stops the app. To check in the app:
+  - every `.Or(`: it now belongs only to the condition right before it, and was an alternative to all of them;
+  - `OrderBy`, `Where` and the like with anything but a column name (`"name DESC"`, `"COUNT(*)"`, `"LOWER(name)"`) now
+    fail the query. Search for them: the build doesn't show it;
+  - `Update()` on a row that is gone returns `sql.ErrNoRows` instead of nil;
+  - a misspelt `With("…")` is now an error in `Err()`;
+  - `Delete()` on a query follows `Limit`, `OffSet` and `OrderBy`;
+  - `CreateJob` returns an error without an `Interval` or an `At`;
+  - a `deleted_at` the app filters on itself: change `Nullable` to `SoftDelete` and drop the filters;
+  - a timer or a cron library used for a nightly job: use `At`;
+  - an own `IDrivers` needs `BeginGroup_`, `EndGroup_` and `SetScope_`.
+- v0.1.24: a panic in a websocket hub no longer stops the app, and errors from hub handlers are logged as
+  `websocket handler failed`. To check in the app: remove logging of errors a handler also returns, and keep secret
+  values out of their text.
 
 ## 5. Verify
 

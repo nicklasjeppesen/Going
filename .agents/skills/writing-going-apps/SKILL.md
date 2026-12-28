@@ -25,7 +25,8 @@ guess an API from Laravel, Rails or another Go framework:
 | Middleware (CSRF, rate limiting, security headers) | `middleware`, `security` |
 | ORM rows, relations, transactions, pagination | `db`, `db/relationship`, `db/schema` |
 | Domain events and the outbox | `events`, `events/outbox` |
-| Jobs | `jobs` |
+| Jobs, at an interval or at fixed times | `jobs` |
+| Logging and its settings | `logging` (written with the standard `log/slog`) |
 | Validation | `validation` |
 | Templates | `view/template` |
 | Websockets | `socket`, `channels` |
