@@ -32,7 +32,7 @@ Going's docs: `.agents/skills/writing-going-apps/scripts/going-docs.sh middlewar
 - Never log secrets, passwords, tokens or codes. Mark secret row fields `json:"-"` and `hidden:"true"`.
 - Links in mails use a configured public URL, never the request's Host.
 
-## CSRF (checked against v0.1.20)
+## CSRF (checked against v0.1.21)
 
 - `middleware.CsrfMiddleware` is in the web middleware group. Forms include `{{csrf_token .}}`; JS `fetch` POSTs
   send `csrf_token` in the body (form-encoded or JSON).

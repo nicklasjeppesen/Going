@@ -72,6 +72,15 @@ Release notes from earlier upgrades:
     `func(context.Context) error`;
   - a comment line in a migration that is only `-- +word` is read as a marker;
   - an own `IDrivers` needs `Rollback` and `MigrationStatus`.
+- v0.1.21 (PostgreSQL only): times are written, compared and read in UTC; `art` works without the app importing
+  `lib/pq`; `DB_PORT` is read. To check in the app:
+  - rows already in `TIMESTAMP` columns were stored in local time (`updated_at` in the app's zone, `created_at` in the
+    server's) and aren't changed. If those zones weren't UTC, convert them once, with the app stopped and a backup
+    taken, and ask before you do it on a real database:
+    `UPDATE posts SET updated_at = updated_at AT TIME ZONE 'Europe/Copenhagen' AT TIME ZONE 'UTC'`;
+  - `TIMESTAMPTZ` columns were always right, but are now read in UTC: add `.In(location)` where a time is shown;
+  - a local `time.Time` saved in a `DATE` column gives the date in UTC, which can be the day before;
+  - a wrong `DB_PORT` in `.env` was ignored before and is used now. A port written in `DB_HOST` still wins.
 
 ## 5. Verify
 

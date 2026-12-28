@@ -40,6 +40,10 @@ An app whose `go.mod` names an older Going has none of this: upgrade it first (`
 - `JSON`: a nil slice, map or pointer is written as NULL, so set an empty one when the column is `NOT NULL`.
 - `Nullable` only when "no value" differs from `''`/`0` (`deleted_at`, an optional foreign key). A plain field reads
   NULL as its zero value, and `Update()` keeps it NULL until the field is changed.
+- **Times are UTC on PostgreSQL** (from v0.1.21), both what Going writes and `DEFAULT CURRENT_TIMESTAMP`. Show them with
+  `.In(location)`. A `DATE` column gets the date in UTC, so make dates in UTC
+  (`time.Date(year, month, day, 0, 0, 0, 0, time.UTC)`), never from a local midnight. Raw SQL isn't converted: pass
+  `moment.UTC()`.
 - Query NULL with `.WhereNull("deleted_at")` / `.WhereNotNull("deleted_at")` (also on `HasMany`, `HasOne` and
   `BelongsToMany` relations). `Where("deleted_at", nil)` never matches.
 - Your own cast implements `Cast`: `ToDatabase() (any, error)` and `FromDatabase(value any) error`.
@@ -156,7 +160,7 @@ func (user *User) BeforeSave(ctx context.Context) error {
   `sqlite3 internal/data/app.db ".backup /tmp/copy.db" && DB_PATH=/tmp/copy.db art migrate`, and then
   `DB_PATH=/tmp/copy.db art migrate:rollback`. Never run the file with `sqlite3`: it would run `-- +down` too.
 
-## Going ORM gotchas (checked against v0.1.20)
+## Going ORM gotchas (checked against v0.1.21)
 
 - `Save()` always inserts, also on a row loaded with `First()` — use `Update()` for changes, or you get a duplicate.
 - `Save()` never writes the `id` column: design so a row never needs a chosen id (save it, then point at its id).

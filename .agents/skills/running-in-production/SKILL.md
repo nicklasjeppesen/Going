@@ -7,7 +7,7 @@ description: Runs a Going app in a container or behind a reverse proxy — TLS, 
 
 Going's docs: `.agents/skills/writing-going-apps/scripts/going-docs.sh app`.
 
-- **TLS**: `app.NewApp()` always sets `UseTLS = true` (checked against v0.1.20), and locally the app runs HTTPS with
+- **TLS**: `app.NewApp()` always sets `UseTLS = true` (checked against v0.1.21), and locally the app runs HTTPS with
   `cert.pem`/`key.pem` in the repo root (`art make:cert localhost`, or `mkcert` for a trusted one). Behind a reverse
   proxy that terminates HTTPS (Docker hosts, PaaS), set it from the environment after `NewApp()`:
   `app.UseTLS = os.Getenv("APP_TLS") != "false"`, and map the platform's `PORT` to `APP_PORT`.
@@ -21,9 +21,12 @@ Going's docs: `.agents/skills/writing-going-apps/scripts/going-docs.sh app`.
   (`golang:<version>-alpine`).
 - **Files are read from disk relative to the working directory**: copy `internal/resources` and
   `internal/database/migrations` next to the binary, and start it from that folder.
-- Install `tzdata` in the final image if the app uses `time.LoadLocation`.
+- Install `tzdata` in the final image if the app uses `time.LoadLocation`, which it needs to show times from PostgreSQL
+  in local time (they are read in UTC).
 - Keep the database and uploads in a mounted data folder (e.g. `DATA_DIR=/data`, `DB_PATH`, `UPLOAD_DIR`), with
   SQLite in WAL mode and a busy timeout (`?_journal_mode=WAL&_busy_timeout=5000`).
+- **PostgreSQL** is `DB_CONNECTION=Postgres` (capital P) with `DB_HOST`, `DB_PORT` (5432 when empty), `DB_USER`, `DB_PASS`
+  and `DB_DATABASE`. Going connects without TLS (`sslmode=disable`): keep the database on a private network.
 - Add a `/health` route that answers without login.
 - **Run `art migrate` in the deploy**, before the new version starts: the template doesn't run migrations at start-up.
   It exits with an error code when one fails; stop the deploy there. Test a new one on a copy of the production
