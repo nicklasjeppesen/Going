@@ -27,19 +27,45 @@ Going's docs: `.agents/skills/writing-going-apps/scripts/going-docs.sh view/temp
 
 ## CSS
 
-- One stylesheet with colour tokens (`--surface`, `--ink`, `--muted`, `--accent`, …) so themes (light, dark, …) are
-  a block of tokens each; a new token goes in every theme block.
+- `style.css` has the colour tokens (`--surface`, `--ink`, `--muted`, `--accent`, …), the layout and what every page
+  shares (buttons, forms, tables, dialogs). Themes (light, dark, …) are a block of tokens each; a new token goes in
+  every theme block.
+- What only one area uses goes in `css/pages/<area>.css`, with the same limits as for JavaScript below. Link every
+  stylesheet in `base.tmpl`, after `style.css`, so no page shows before it is styled.
 - Pitfalls: a fixed-height card squeezes a horizontally scrolling row (`overflow-x: auto` lets it shrink): give
   flex children `flex-shrink: 0` or let the card grow. Percentage heights in flex items differ in Safari: size images
   by width + `aspect-ratio`. Browsers cache CSS; add a `?v=` when checking a change.
 
 ## JavaScript
 
-- Progressive enhancement in one `app.js` (in `internal/resources/assets/js/`), inside an IIFE, each feature guarded
-  by an element check.
+Files are split by area, like the views, and made only when there is something to put in them:
+
+```
+internal/resources/assets/js/
+  app.js              what every page uses, loaded in base.tmpl
+  pages/<area>.js     what only one area uses, loaded by its pages (views/posts/ → pages/posts.js)
+  shared/<name>.js    what more than one area uses, imported by them
+```
+
+1. **Start with a small `app.js`** of general behaviour that is turned on by `data-` attributes in the markup
+   (`data-confirm`, `data-copy`), so a page needs no code of its own.
+2. **Code that belongs to one area goes in `pages/<area>.js` from the first line**, never in `app.js`. When a second
+   area needs it, move it to `shared/`; never copy it.
+3. **Split a file at about 300-400 lines.** An area becomes a folder, `pages/posts/main.js` and a file per feature;
+   general behaviour moves from `app.js` to `shared/`, and `app.js` imports it.
+4. **CSS follows the same rules** (see above).
+
+- Files are ES modules, with no build step: `<script type="module" src="/assets/js/pages/posts.js"></script>` in the
+  page's footer block, `{{ define "posts.show_footer" }}`. `base.tmpl` renders that block, so every page must define
+  it, also when it is empty. The template's `socket.js` is the exception: an ordinary script that makes `GOSocket`
+  global.
+- Progressive enhancement: pages work without JS, and each feature is guarded by an element check.
+- A `?v=` on a script's address doesn't reach the files it imports, so a browser can keep an old one. Give those their
+  version in an import map in `base.tmpl`, before the first module.
 - Create elements with `textContent`, never `innerHTML` with data.
 - With htmx, code that binds handlers runs in an `init…(root)` guarded by a once-per-element check and is called
-  from the `htmx:load` listener, so it also runs on swapped content.
+  from the `htmx:load` listener, so it also runs on swapped content. Content swapped in from another area doesn't bring
+  that area's script: load it on the page that swaps, too.
 - Calls from your own JS send `X-Requested-With: fetch` and get JSON with a status (204, or 422 with errors), and
   send `csrf_token`.
 - Vendor libraries as files with a pinned version noted next to them; a bundled library is rebuilt from its own
