@@ -1,7 +1,7 @@
 # AGENTS.md
 
 This is the **Going starter template**: a minimal app on the Going framework
-(`github.com/nicklasjeppesen/going_internal` **v0.1.27**), a Laravel/Rails-inspired Go web framework. New projects
+(`github.com/nicklasjeppesen/going_internal` **v0.1.28**), a Laravel/Rails-inspired Go web framework. New projects
 copy this template and rename the module (`myapp`). It ships with a router (controllers, named routes, groups,
 middleware groups, before/after actions), Go templates with a base layout and `{{component}}` partials, an
 ActiveRecord-style ORM on SQLite (or PostgreSQL) with SQL migrations, validation from `validate` tags with messages in
@@ -10,8 +10,8 @@ Go 1.27.
 
 The sample code follows the skills below and is the place to copy from: `usermodel` (a model that saves itself,
 with `doc.go`), `forms.RegistrationForm`, `auth.SessionController`/`RegistrationController` (CRUD actions only),
-named routes in `web.go`, `{{route}}` in the views, and tests in `internal/tests` (`testdb`, model, route names,
-architecture).
+named routes in `web.go`, `{{route}}` in the views, and tests in `internal/tests` (`testdb`, model, every page,
+route names, architecture).
 
 ## Project layout
 
@@ -50,7 +50,7 @@ docs/                                    Swagger
 | Install the CLI | `go install ./cmd/cli/art` |
 | Run (HTTPS on `APP_PORT`, default :8443) | `go run main.go` |
 | Build | `go build -o myapp .` |
-| Everything that must be green | `gofmt -l . && go vet ./... && go test ./...` |
+| Everything that must be green: format, vet, tests | `art check` |
 | Migrations / new migration | `art migrate` / `art make:migration <name>` |
 | Undo the last migrations / see what has run | `art migrate:rollback [--step=N]` / `art migrate:status` |
 | Generators | `art make:controller`, `make:apicontroller`, `make:model`, `make:middleware`, `make:job`, `make:hub` |
@@ -101,6 +101,8 @@ skill, it wins.
 
 The rest are general. They come with Going and follow the version in `go.mod`:
 
+- `building-features` — From a wish to a checked feature: what to ask, a short plan, one part at a time, looking at the
+  pages, finding a fault, and what to ask before doing. Start here for anything new.
 - `writing-going-apps` — Finding the installed Going docs (`going-docs.sh`), layers, where things live,
   controllers, dependency injection, and the end-to-end recipe for a new feature.
 - `database-and-models` — ORM rows, casts, encrypted columns, soft delete, callbacks, rich models that save themselves, reads and

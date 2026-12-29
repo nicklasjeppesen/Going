@@ -26,14 +26,15 @@ func registerSocketRoutes(r *http.ServeMux) {
 }
 
 func registerHttpRoutes(r *http.ServeMux) {
-	mapwebRoute().RegisterRoutes(r)
+	WebRouter().RegisterRoutes(r)
 }
 
-// mapwebRoute is the "web" router: every page and the API, behind the web
-// middleware group. Use groups (webrouter.Group("/prefix").Middleware(…)) for
+// WebRouter is the "web" router: every page and the API, behind the web
+// middleware group. The test in internal/tests/http/pages opens every page on
+// it. Use groups (webrouter.Group("/prefix").Middleware(…)) for
 // a part with its own prefix and middleware, so its routes are named with
 // their whole path.
-func mapwebRoute() *webstdlib.MyRouter {
+func WebRouter() *webstdlib.MyRouter {
 	_webrouter := webstdlib.NewMyRouter().UseContainer(container.GetContainer())
 	return webrouter.Webrouter(_webrouter).
 		AddmiddlewareGroup(middleware.WebMiddlewareGroup())
