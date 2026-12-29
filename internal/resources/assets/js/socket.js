@@ -1,4 +1,4 @@
-class Event {
+class SocketEvent {
     constructor(type, payload) {
         this.type = type;
         this.payload = payload;
@@ -66,7 +66,7 @@ class GOSocket {
         this.conn.onmessage = (evt) => {
             try {
                 const eventData = JSON.parse(evt.data);
-                const event = new Event(eventData.type, eventData.payload);
+                const event = new SocketEvent(eventData.type, eventData.payload);
                 this.routeEvent(event);
             } catch (error) {
                 console.error("Failed to parse message:", error);
@@ -144,7 +144,7 @@ class GOSocket {
     invoke(command, ...inputs) {
         if (this.isConnected()) {
             const stringInputs = inputs.map(input => String(input));
-            const event = new Event(command, stringInputs);
+            const event = new SocketEvent(command, stringInputs);
             this.conn.send(JSON.stringify(event));
         } else if (this.enableQueueing) {
             console.warn(`Connection not open, queueing "${command}"`);
