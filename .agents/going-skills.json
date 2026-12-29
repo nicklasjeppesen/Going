@@ -1,0 +1,13 @@
+{
+  "auth-and-security/SKILL.md": "d7255902cbbc4c1a57d35123dd3f29cd6fa11feffdf026acc9cb5c1c04c43ef9",
+  "database-and-models/SKILL.md": "81e0ff43d2c92f0339416a0cb43ee9f350050ef7b737701badb161e366779310",
+  "events-and-jobs/SKILL.md": "0622a0e6ce8bc765f0b0d5ea0ccdb415fc94045ef55fa6b8960bbab75ba2cb6f",
+  "routes-and-urls/SKILL.md": "6f0a73b123d1541b8276ac7ac996a04672984eff5e568ad5aaca5fef8bf31fb8",
+  "running-in-production/SKILL.md": "240aa281c5cb8514945c956b6de142ed4a648b5d3243fcecab78734460d9d606",
+  "templates-and-frontend/SKILL.md": "59e7d24d447c3a3be8ba63e084a859cc69c4a27e47f68ca853d9ec35897a72ae",
+  "testing-going-apps/SKILL.md": "3d613c8234ada485af6e3edee2c8773a95d3beeb8763d9a1fb14ee427939e8e4",
+  "upgrading-going/SKILL.md": "f8930342b0db05d8b234a1bb72825660850fd7fdd554ffd83ab66c9f549eab8f",
+  "validation-and-forms/SKILL.md": "636e95d0470d9895a27777b73589b7fdec5019a758d7a460f26186ed7cd65e64",
+  "writing-going-apps/SKILL.md": "cf8eb19a5e003ef8ae0ac9d01e8afd2f5c5959be74634a66b37b598b3ce3843c",
+  "writing-going-apps/scripts/going-docs.sh": "3f58a27ce78e52376738aea056411e6ffdd6e914456a0426b25ebbe557737e17"
+}

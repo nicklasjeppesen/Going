@@ -10,7 +10,7 @@ Going's docs: `.agents/skills/writing-going-apps/scripts/going-docs.sh middlewar
 
 ## Login and sessions
 
-- **The template has its own session login** (from Kontoret), not Going's JWT login: a row per browser in
+- **The template has its own session login**, not Going's JWT login: a row per browser in
   `sessions` with the token stored only as its SHA-256 hash, valid for `usermodel.SessionTTL`, and a cookie
   (`middleware.SessionCookie`, `HttpOnly`, `Secure`, `SameSite=Lax`) with the token. `usermodel.CheckLogin` →
   `user.StartSession` logs in, `usermodel.FromSession` reads the cookie, `usermodel.EndSession` logs out this

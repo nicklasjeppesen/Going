@@ -48,8 +48,8 @@ a running instance before saying a change works. Fix the code, not the test, unl
   controllers have only CRUD actions and that there is no service layer. Once the app has conventions worth keeping (controllers
   only with CRUD actions, no types in functions, imports one way, no SQL outside infrastructure, no hand-built
   URLs, before-actions registered for the actions that use them), a test that reads the code keeps them. A rule
-  that only lives in a text gets forgotten. When a rule changes, change the test, `AGENTS.md` and the skill
-  together.
+  that only lives in a text gets forgotten. When a rule changes, change the test, `AGENTS.md` and the
+  app's own skill together.
 - Test your app, not Going: don't test routing, validation tags or the scheduler themselves.
 
 ## A separate instance

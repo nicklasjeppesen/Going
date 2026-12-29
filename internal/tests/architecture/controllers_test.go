@@ -1,5 +1,5 @@
 // Package architecture_test keeps the conventions in AGENTS.md by reading the
-// code. When a rule changes, change the test, AGENTS.md and the skill together.
+// code. When a rule changes, change the test, AGENTS.md and project-rules together.
 package architecture_test
 
 import (

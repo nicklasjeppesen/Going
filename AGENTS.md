@@ -1,7 +1,7 @@
 # AGENTS.md
 
 This is the **Going starter template**: a minimal app on the Going framework
-(`github.com/nicklasjeppesen/going_internal` **v0.1.26**), a Laravel/Rails-inspired Go web framework. New projects
+(`github.com/nicklasjeppesen/going_internal` **v0.1.27**), a Laravel/Rails-inspired Go web framework. New projects
 copy this template and rename the module (`myapp`). It ships with a router (controllers, named routes, groups,
 middleware groups, before/after actions), Go templates with a base layout and `{{component}}` partials, an
 ActiveRecord-style ORM on SQLite (or PostgreSQL) with SQL migrations, validation from `validate` tags with messages in
@@ -39,7 +39,8 @@ internal/database/migrations/scripts/    YYYYMMDDHHMMSS_name.sql
 internal/resources/                      views (base.tmpl, shared/), assets (css, js), rules/rules.json, templates/errors
 internal/tests/                          tests, mirroring internal/app/
 docs/                                    Swagger
-.agents/skills/                          the skills below (also linked from .claude/skills)
+.agents/skills/                          the skills below (also linked from .claude/skills); going-skills.json beside it
+                                         is art skills:update's record of the general ones
 ```
 
 ## Commands
@@ -53,7 +54,8 @@ docs/                                    Swagger
 | Migrations / new migration | `art migrate` / `art make:migration <name>` |
 | Undo the last migrations / see what has run | `art migrate:rollback [--step=N]` / `art migrate:status` |
 | Generators | `art make:controller`, `make:apicontroller`, `make:model`, `make:middleware`, `make:job`, `make:hub` |
-| Update Going and `art` / a key for encrypted columns in `.env` | `art update [version]` / `art key:encryption [--rotate]` |
+| Update Going, `art` and the general skills / a key for encrypted columns in `.env` | `art update [version]` / `art key:encryption [--rotate]` |
+| Only the general skills, of the version in `go.mod` | `art skills:update [--force]` |
 | Self-signed certificate | `art make:cert localhost` (or `mkcert -cert-file cert.pem -key-file key.pem localhost`) |
 | Going docs for the installed version | `.agents/skills/writing-going-apps/scripts/going-docs.sh [package]` |
 
@@ -78,7 +80,7 @@ migrations are read relative to it.
 - Imports go one way (`models/db`, `current`, `forms` ← models ← `helper` ← listeners ← container ← controllers).
 - Descriptive names (`post`, `list`, not `p`, `l`). No types inside functions.
 - When a convention becomes a rule, keep it in a test that reads the code (`testing-going-apps`), and change the
-  test, this file and the skill together.
+  test, this file and `project-rules` together.
 
 ## Never
 
@@ -89,10 +91,15 @@ migrations are read relative to it.
   activity action.
 - Fetch a URL the client supplied, or render outside HTML directly in a page.
 - Use Going's `row.Select(query)` with user input.
+- Edit a general skill in an app: they are replaced when Going is updated. What is special for the app goes in `project-rules`.
 
 ## Skills
 
-Load the relevant skill under `.agents/skills/` when working on these areas:
+Load the relevant skill under `.agents/skills/` when working on these areas. **`project-rules` is this app's own**: its
+words, roles, stored names, services and exceptions. Read it before changing anything; where it disagrees with a general
+skill, it wins.
+
+The rest are general. They come with Going and follow the version in `go.mod`:
 
 - `writing-going-apps` — Finding the installed Going docs (`going-docs.sh`), layers, where things live,
   controllers, dependency injection, and the end-to-end recipe for a new feature.

@@ -5,8 +5,8 @@ description: Upgrades an app made from the Going template to a new release of th
 
 # Upgrading Going
 
-Changes to the framework itself are made in its own repository (`/Users/nicklasjeppesen/Documents/going_internal`),
-never from an app.
+Changes to the framework itself, and to the general skills, are made in its own repository
+(`github.com/nicklasjeppesen/going_internal`), never from an app. `../going_internal` below is a checkout of it.
 
 ## 1. Record the current version
 
@@ -14,27 +14,36 @@ never from an app.
 go list -m -f '{{.Version}}{{if .Replace}} (replaced by {{.Replace.Path}}){{end}}' github.com/nicklasjeppesen/going_internal
 ```
 
-## 2. Bump it
+## 2. Bump it, with its skills
 
 ```sh
-go get github.com/nicklasjeppesen/going_internal@vX.Y.Z   # or @latest
-go mod tidy
+art update vX.Y.Z    # or without a version: the newest. go.mod, go.sum, art itself and the general skills
 ```
+
+An `art` from before v0.1.27 doesn't update the skills: run `art skills:update` yourself that one time.
+
+An `art` without `update`: `go get github.com/nicklasjeppesen/going_internal@vX.Y.Z && go mod tidy && go install ./cmd/cli/art`.
+
+The skills are those of the version in the app's `go.mod`, so they never describe something the app doesn't have. No
+skill is written when a general one was changed in the app, and the files are listed (Going is updated all the same):
+move what is the app's own to the app's own skill (`project-rules` in the template), and run
+`art skills:update --force`. Never use `--force` before you have read the differences. Skills with other names are never
+touched.
 
 To try an unreleased change, point at the local checkout while you work:
 
 ```
-replace github.com/nicklasjeppesen/going_internal => /Users/nicklasjeppesen/Documents/going_internal
+replace github.com/nicklasjeppesen/going_internal => ../going_internal
 ```
 
 **Never commit or deploy a local `replace`.** Remove it and `go get` the released tag first.
 
 ## 3. Read what changed
 
-Going has no upgrade guide; read the new version itself:
+The release notes below come with the new skills. For the details, read the new version itself:
 
 - `.agents/skills/writing-going-apps/scripts/going-docs.sh` (README and packages of the installed version);
-- `git -C /Users/nicklasjeppesen/Documents/going_internal log --oneline vOLD..vNEW` and the diff of the packages
+- `git -C ../going_internal log --oneline vOLD..vNEW` and the diff of the packages
   the app uses;
 - `going-docs.sh <package>` (`go doc -all`) for each changed package.
 
@@ -42,10 +51,9 @@ Going has no upgrade guide; read the new version itself:
 
 1. `go build ./...` shows every changed signature; fix each one.
 2. Search the app (`internal/`, `main.go`, `cmd/`) for changed APIs and behaviour.
-3. Re-check every "Going gotchas" item (`database-and-models`, `auth-and-security`, `templates-and-frontend`,
-   `events-and-jobs`) against the new version: drop a work-around the release fixed and note "fixed in vX.Y.Z", add
-   a new pitfall you hit.
-4. Update the version where it is named: `AGENTS.md` and the skills that cite one.
+3. Read what changed in the skills (`git diff .agents/skills`): drop a work-around in the app that the release fixed.
+   Write a new pitfall you hit in the app's own skill, and suggest it for the general one if every app can hit it.
+4. Update the version where it is named: `AGENTS.md` and the app's own skill.
 
 Release notes from earlier upgrades:
 
@@ -105,11 +113,14 @@ Release notes from earlier upgrades:
   `websocket handler failed`. To check in the app: remove logging of errors a handler also returns, and keep secret
   values out of their text.
 - v0.1.25 (only `art`): `art key:encryption [--rotate]` puts a key in `DB_ENCRYPTION_KEYS` in `.env` without printing it,
-  and `art update [version]` does step 2 and installs `art` again.
+  and `art update [version]` updates Going and installs `art` again.
 - v0.1.26 (only `art`): `make:controller` names views with a dot (`post.index`), and gives every view a `Title`. With
   `--resource` it makes all seven actions, with the `id` where there is one; without, `Index` instead of `Home`. File
   names are lower case, also in `make:apicontroller`. To check in the app: controllers made with an older `art` that
   still have `View("post/index")` or a `destroy` in lower case.
+- v0.1.27 (only `art`): the general skills come with Going, and `art skills:update` puts those of the app's version in
+  `.agents/skills`. `art update` does it too from now on. The first time in an app that has them already, it
+  stops at the ones that differ: see step 2.
 
 ## 5. Verify
 

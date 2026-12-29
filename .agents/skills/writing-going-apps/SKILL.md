@@ -5,6 +5,10 @@ description: Builds and changes application code in an app made from the Going t
 
 # Writing Going apps
 
+This and the other general skills come with Going and are replaced by `art skills:update`: never edit them in an app.
+What is special for the app is in its own skill (`project-rules` in the template). Read that too: where the two
+disagree, the app's own wins.
+
 ## 1. Consult the installed Going docs
 
 The app runs on `github.com/nicklasjeppesen/going_internal` (the version is in `go.mod`). Going ships its docs as
