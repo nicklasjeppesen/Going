@@ -1,14 +1,14 @@
 package route
 
 import (
+	"net/http"
+
 	middleware "myapp/internal/app/http/middleware"
 	"myapp/internal/app/providers/container"
 	webrouter "myapp/internal/routes"
-	"net/http"
-
-	"github.com/nicklasjeppesen/going_internal/super/socket"
 
 	webstdlib "github.com/nicklasjeppesen/going_internal/super/customrouter"
+	"github.com/nicklasjeppesen/going_internal/super/socket"
 )
 
 // RegisterMaps registers the http and websocket routes. Naming a route

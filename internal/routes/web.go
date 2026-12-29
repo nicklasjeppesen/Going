@@ -1,11 +1,12 @@
 package routes
 
 import (
+	"net/http"
+	"time"
+
 	. "myapp/internal/app/http/controller"
 	"myapp/internal/app/http/controller/admin"
 	"myapp/internal/app/http/controller/auth"
-	"net/http"
-	"time"
 
 	web "github.com/nicklasjeppesen/going_internal/super/customrouter"
 	"github.com/nicklasjeppesen/going_internal/super/middleware"

@@ -2,9 +2,10 @@ package middleware
 
 import (
 	"log"
-	config "myapp/internal/config/cors"
 	"net/http"
 	"time"
+
+	config "myapp/internal/config/cors"
 
 	stdlibmiddleware "github.com/nicklasjeppesen/going_internal/super/middleware"
 	"github.com/nicklasjeppesen/going_internal/super/request"
