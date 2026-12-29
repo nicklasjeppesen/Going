@@ -104,6 +104,12 @@ Release notes from earlier upgrades:
 - v0.1.24: a panic in a websocket hub no longer stops the app, and errors from hub handlers are logged as
   `websocket handler failed`. To check in the app: remove logging of errors a handler also returns, and keep secret
   values out of their text.
+- v0.1.25 (only `art`): `art key:encryption [--rotate]` puts a key in `DB_ENCRYPTION_KEYS` in `.env` without printing it,
+  and `art update [version]` does step 2 and installs `art` again.
+- v0.1.26 (only `art`): `make:controller` names views with a dot (`post.index`), and gives every view a `Title`. With
+  `--resource` it makes all seven actions, with the `id` where there is one; without, `Index` instead of `Home`. File
+  names are lower case, also in `make:apicontroller`. To check in the app: controllers made with an older `art` that
+  still have `View("post/index")` or a `destroy` in lower case.
 
 ## 5. Verify
 

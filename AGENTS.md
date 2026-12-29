@@ -1,7 +1,7 @@
 # AGENTS.md
 
 This is the **Going starter template**: a minimal app on the Going framework
-(`github.com/nicklasjeppesen/going_internal` **v0.1.24**), a Laravel/Rails-inspired Go web framework. New projects
+(`github.com/nicklasjeppesen/going_internal` **v0.1.26**), a Laravel/Rails-inspired Go web framework. New projects
 copy this template and rename the module (`myapp`). It ships with a router (controllers, named routes, groups,
 middleware groups, before/after actions), Go templates with a base layout and `{{component}}` partials, an
 ActiveRecord-style ORM on SQLite (or PostgreSQL) with SQL migrations, validation from `validate` tags with messages in
@@ -53,6 +53,7 @@ docs/                                    Swagger
 | Migrations / new migration | `art migrate` / `art make:migration <name>` |
 | Undo the last migrations / see what has run | `art migrate:rollback [--step=N]` / `art migrate:status` |
 | Generators | `art make:controller`, `make:apicontroller`, `make:model`, `make:middleware`, `make:job`, `make:hub` |
+| Update Going and `art` / a key for encrypted columns in `.env` | `art update [version]` / `art key:encryption [--rotate]` |
 | Self-signed certificate | `art make:cert localhost` (or `mkcert -cert-file cert.pem -key-file key.pem localhost`) |
 | Going docs for the installed version | `.agents/skills/writing-going-apps/scripts/going-docs.sh [package]` |
 

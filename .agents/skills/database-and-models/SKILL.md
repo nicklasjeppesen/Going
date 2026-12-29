@@ -67,7 +67,8 @@ For personal data and secrets that must not be readable in the database or its b
 "cpr_index": BlindIndex(&patient.Cpr), // TEXT, only when you search for it
 ```
 
-- Needs `DB_ENCRYPTION_KEYS` in the environment (`openssl rand -base64 32`). Without the key the data is lost.
+- Needs `DB_ENCRYPTION_KEYS` in the environment: `art key:encryption` puts one in `.env` (from v0.1.25), and elsewhere
+  it is made with `openssl rand -base64 32`. Without the key the data is lost.
   Several keys are separated by commas: the first encrypts, all of them decrypt and search.
 - Hide the field with `json:"-"`: `ToJson()` shows the plain text.
 - **Search** with `.WhereEncrypted("cpr", value)`, naming the encrypted column, not the index. Exact matches only, and
@@ -186,7 +187,7 @@ func (user *User) BeforeSave(ctx context.Context) error {
   `sqlite3 internal/data/app.db ".backup /tmp/copy.db" && DB_PATH=/tmp/copy.db art migrate`, and then
   `DB_PATH=/tmp/copy.db art migrate:rollback`. Never run the file with `sqlite3`: it would run `-- +down` too.
 
-## Going ORM gotchas (checked against v0.1.24)
+## Going ORM gotchas (checked against v0.1.26)
 
 - `Save()` always inserts, also on a row loaded with `First()` — use `Update()` for changes, or you get a duplicate.
 - `Save()` never writes the `id` column: design so a row never needs a chosen id (save it, then point at its id).

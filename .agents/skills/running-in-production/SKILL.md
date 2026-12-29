@@ -7,7 +7,7 @@ description: Runs a Going app in a container or behind a reverse proxy — TLS, 
 
 Going's docs: `.agents/skills/writing-going-apps/scripts/going-docs.sh app`.
 
-- **TLS**: `app.NewApp()` always sets `UseTLS = true` (checked against v0.1.24), and locally the app runs HTTPS with
+- **TLS**: `app.NewApp()` always sets `UseTLS = true` (checked against v0.1.26), and locally the app runs HTTPS with
   `cert.pem`/`key.pem` in the repo root (`art make:cert localhost`, or `mkcert` for a trusted one). Behind a reverse
   proxy that terminates HTTPS (Docker hosts, PaaS), set it from the environment after `NewApp()`:
   `app.UseTLS = os.Getenv("APP_TLS") != "false"`, and map the platform's `PORT` to `APP_PORT`.
