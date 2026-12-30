@@ -1,7 +1,7 @@
 # AGENTS.md
 
 This is the **Going starter template**: a minimal app on the Going framework
-(`github.com/nicklasjeppesen/going_internal` **v0.1.29**), a Laravel/Rails-inspired Go web framework. New projects
+(`github.com/nicklasjeppesen/going_internal` **v0.1.30**), a Laravel/Rails-inspired Go web framework. New projects
 copy this template and rename the module (`myapp`). It ships with a router (controllers, named routes, groups,
 middleware groups, before/after actions), Go templates with a base layout and `{{component}}` partials, an
 ActiveRecord-style ORM on SQLite (or PostgreSQL) with SQL migrations, validation from `validate` tags with messages in

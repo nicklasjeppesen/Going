@@ -16,9 +16,8 @@ import (
 const csrfTTL = 12 * time.Hour
 
 // CsrfCookieMiddleware runs before Going's CsrfMiddleware (checked against
-// v0.1.18). Going sets the cookie without Path, so the browser only sends it
-// to the same "folder": a form on /admin/users/ posting to /logout got 401.
-// Here the cookie is always set on Path=/ and extended while the app is used.
+// v0.1.30). Going's cookie lasts one hour from the first page, so a form that
+// was open longer got 401. Here it is extended while the app is used.
 func CsrfCookieMiddleware(next request.Handler) request.Handler {
 	return func(req *request.Requestbase) {
 		if req.R.Method == http.MethodGet {

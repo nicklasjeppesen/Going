@@ -1,14 +1,14 @@
 {
-  "auth-and-security/SKILL.md": "d7255902cbbc4c1a57d35123dd3f29cd6fa11feffdf026acc9cb5c1c04c43ef9",
+  "auth-and-security/SKILL.md": "a3ed81eaf57fcd2f6a6d271869f21b5c4010f0b49b7352f615a3e94141f69729",
   "building-features/SKILL.md": "c0957c1181d5476980f0967b771959c00cc4373ec0ceab17fd176df17afd32f1",
   "database-and-models/SKILL.md": "d38684ecd973b0e45b0e51ae23d5f31d46807389ab7854ac9d2c6b4c916efea2",
   "events-and-jobs/SKILL.md": "0622a0e6ce8bc765f0b0d5ea0ccdb415fc94045ef55fa6b8960bbab75ba2cb6f",
-  "routes-and-urls/SKILL.md": "6f0a73b123d1541b8276ac7ac996a04672984eff5e568ad5aaca5fef8bf31fb8",
+  "routes-and-urls/SKILL.md": "4d025afc9723d76d8c9d096efb7c989ed9345e2d8cc2684e72d591efcb4aca4d",
   "running-in-production/SKILL.md": "240aa281c5cb8514945c956b6de142ed4a648b5d3243fcecab78734460d9d606",
   "templates-and-frontend/SKILL.md": "59e7d24d447c3a3be8ba63e084a859cc69c4a27e47f68ca853d9ec35897a72ae",
   "testing-going-apps/SKILL.md": "dbb6e313ecfd814f71b705a30a9b27b08da6646563cc67d02b5be2f006cdbb52",
-  "upgrading-going/SKILL.md": "10ab7dd4ef8ebdf6a0751603c1f4fb813b45d3652c13dfa005c03514a28475a7",
-  "validation-and-forms/SKILL.md": "636e95d0470d9895a27777b73589b7fdec5019a758d7a460f26186ed7cd65e64",
+  "upgrading-going/SKILL.md": "c51da4f6f089150b43bd1f179bc18c6987cdcbbacb89c41adfb7b4dc4bde2878",
+  "validation-and-forms/SKILL.md": "c30b6c75ef8338208b2d8cac26b018f3019999f3c05ce1fecdd4d562e6914d75",
   "writing-going-apps/SKILL.md": "5987762ba76b633ae3c02f05b9d9155fad6bf1791f46d4973fbefe5f01aaf612",
   "writing-going-apps/scripts/going-docs.sh": "3f58a27ce78e52376738aea056411e6ffdd6e914456a0426b25ebbe557737e17"
 }
