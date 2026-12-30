@@ -6,7 +6,7 @@ require (
 	github.com/go-playground/validator/v10 v10.30.2
 	github.com/lib/pq v1.12.3
 	github.com/mattn/go-sqlite3 v1.14.44
-	github.com/nicklasjeppesen/going_internal v0.1.31
+	github.com/nicklasjeppesen/going_internal v0.1.32
 	github.com/spf13/cobra v1.10.2
 	github.com/swaggo/http-swagger v1.3.4
 )

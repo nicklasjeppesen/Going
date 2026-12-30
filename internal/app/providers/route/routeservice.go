@@ -37,5 +37,5 @@ func registerHttpRoutes(r *http.ServeMux) {
 func WebRouter() *webstdlib.MyRouter {
 	_webrouter := webstdlib.NewMyRouter().UseContainer(container.GetContainer())
 	return webrouter.Webrouter(_webrouter).
-		AddmiddlewareGroup(middleware.WebMiddlewareGroup())
+		Middleware(middleware.WebMiddlewareGroup()...)
 }
