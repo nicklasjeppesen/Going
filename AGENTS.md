@@ -100,6 +100,10 @@ Load the relevant skill under `.agents/skills/` when working on these areas. **`
 words, roles, stored names, services and exceptions. Read it before changing anything; where it disagrees with a general
 skill, it wins.
 
+`websockets` is general too, but not in a released Going yet; once it is, `art update` keeps it up to date and it belongs
+in the list below: real-time pages from hub to `socket.js` — login check, rooms, sending from a controller, connecting
+again, and a complete example with its test.
+
 The rest are general. They come with Going and follow the version in `go.mod`:
 
 - `building-features` — From a wish to a checked feature: what to ask, a short plan, one part at a time, looking at the
