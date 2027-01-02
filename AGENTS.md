@@ -1,7 +1,7 @@
 # AGENTS.md
 
 This is the **Going starter template**: a minimal app on the Going framework
-(`github.com/nicklasjeppesen/going_internal` **v0.1.33**), a Laravel/Rails-inspired Go web framework. New projects
+(`github.com/nicklasjeppesen/going_internal` **v0.1.36**), a Laravel/Rails-inspired Go web framework. New projects
 copy this template and rename the module (`myapp`). It ships with a router (controllers, named routes, groups,
 middleware groups, before/after actions), Go templates with a base layout and `{{component}}` partials, an
 ActiveRecord-style ORM on SQLite (or PostgreSQL) with SQL migrations, validation from `validate` tags with messages in
@@ -100,24 +100,22 @@ Load the relevant skill under `.agents/skills/` when working on these areas. **`
 words, roles, stored names, services and exceptions. Read it before changing anything; where it disagrees with a general
 skill, it wins.
 
-`websockets` is general too, but not in a released Going yet; once it is, `art update` keeps it up to date and it belongs
-in the list below: real-time pages from hub to `socket.js` — login check, rooms, sending from a controller, connecting
-again, and a complete example with its test.
-
 The rest are general. They come with Going and follow the version in `go.mod`:
 
 - `building-features` — From a wish to a checked feature: what to ask, a short plan, one part at a time, looking at the
   pages, finding a fault, and what to ask before doing. Start here for anything new.
 - `writing-going-apps` — Finding the installed Going docs (`going-docs.sh`), layers, where things live,
   controllers, dependency injection, and the end-to-end recipe for a new feature.
-- `database-and-models` — ORM rows, casts, encrypted columns, soft delete, callbacks, rich models that save themselves, reads and
-  pagination, transactions, SQL migrations with rollback and the Going ORM gotchas.
+- `database-and-models` — ORM rows, casts, encrypted columns and searching in them, soft delete, callbacks, rich models
+  that save themselves, reads and pagination, transactions, SQL migrations with rollback and the Going ORM gotchas.
 - `routes-and-urls` — `web.go` and groups, action parameters by position, and named routes everywhere.
 - `validation-and-forms` — `forms.<Model>Form` with every rule as a tag, custom rules and `rules.json` messages.
 - `auth-and-security` — Login and database sessions, public routes, CSRF work-arounds, permissions, data that belongs to someone,
   public pages, rate limits, secrets, outside requests and untrusted HTML.
 - `events-and-jobs` — Domain events and the outbox, listeners, an activity log, background jobs (at an interval
   or at fixed times, such as every night), websocket hubs, and logging with `slog`.
+- `websockets` — Real-time pages from hub to `socket.js`: login check, rooms, sending from a controller, connecting
+  again, and a complete example with its test.
 - `testing-going-apps` — The test layout, model and listener tests, the route-name and smoke tests, architecture
   rules and a separate test instance.
 - `templates-and-frontend` — Go templates and components, forms with errors, htmx, `app.js`, themed CSS, rich text

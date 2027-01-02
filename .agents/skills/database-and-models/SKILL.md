@@ -75,12 +75,55 @@ For personal data and secrets that must not be readable in the database or its b
 - **Search** with `.WhereEncrypted("cpr", value)`, naming the encrypted column, not the index. Exact matches only, and
   case counts: normalise the text the same way before saving and searching. `Where`, `WhereIn`, `Or`, `OrderBy` and
   `CountBy` on the column fail the query; `WhereNull`/`WhereNotNull` work.
-- To search on a part (the last four digits), give it its own field with `Encrypted` and `BlindIndex`. No `LIKE`: narrow
-  the rows with a plain column and search them in Go.
+- To search on a part that is always the same (the last four digits), give it its own field with `Encrypted` and
+  `BlindIndex`. For words in a text see "Searching in encrypted texts". There is no `LIKE`.
 - The index shows which rows share a value, so never use it for a field with few possible values. Its column must
   allow `NULL` (an empty text has no index). That is an exception to "every column `NOT NULL`" below. `UNIQUE` works.
 - Never rename the table or the column: the values can't be read afterwards. Existing plain text isn't encrypted for
   you: add a new column and copy it over in Go.
+
+## Searching in encrypted texts (from v0.1.35)
+
+For finding a word, or a part of one, in an `Encrypted` column (messages, notes). `SearchIndex` keeps the texts of up to
+500 rows together in one encrypted block, which a search reads instead of every row. It uses little memory, and 50,000
+messages take about 0.05 seconds.
+
+```go
+"chat_id":    &message.ChatId,
+"body":       Encrypted(&message.Body),
+"body_block": SearchIndex(&message.Body, &message.ChatId), // with the group: who may see the row
+```
+
+The migration. `search_blocks` is made once for the app, from `db.SearchSchema("sqlite")` or `("Postgres")`, and each
+index has a column and two indexes:
+
+```sql
+ALTER TABLE messages ADD COLUMN body_block BIGINT;
+CREATE INDEX messages_body_block ON messages (body_block) WHERE body_block IS NOT NULL;
+CREATE INDEX messages_body_loose ON messages (chat_id, id) WHERE body_block IS NULL;
+```
+
+```go
+query := Message{}.DB(ctx).With("User").Where("hidden", false)
+messages := query.SearchEncrypted("body", "bear book", 50, chatIDs...) // the newest 50 with both words
+if err := query.Err(); err != nil {
+```
+
+- **The groups are the access check**: give the ids of those the user may see, looked up on the server. Without any,
+  nothing is found. The group is an `int64` field with a column of its own, never `NULL`. Leave it out of `SearchIndex` only
+  when everybody may see every row.
+- **Every word must be in the text**, in any order, and it may be a part of a longer one: `bear book` finds "The bears'
+  book" (from v0.1.36; before, the search had to be in the text in one piece). Case doesn't matter. Words are split at
+  spaces only, so `bear, book` looks for `bear,` with the comma. It knows no grammar and no typos: `bears` doesn't find
+  "bear".
+- The query's conditions and `With` count, its `OrderBy`, `Limit` and `OffSet` don't.
+- **Add a job** that calls `Message{}.DB(job.Ctx()).PackSearchIndexes()` every five minutes. New and changed rows are
+  found right away, but one by one, until it has put them in a block. The first time it takes every row there is: some
+  seconds for 50,000. It also repairs what raw SQL and `ON DELETE CASCADE` did.
+- `Update()` and `Delete()` take the old text out of its block in the same transaction. Raw SQL doesn't, until the job
+  has run: change searched rows through the model.
+- A table with a trigger that sets `updated_at` gets a new one when the job runs. Going sets it itself: drop the trigger.
+- The blocks are a copy. `DELETE FROM search_blocks`, and the job makes them again.
 
 ## Soft delete (from v0.1.23)
 
@@ -152,7 +195,15 @@ func (user *User) BeforeSave(ctx context.Context) error {
 - `db.Transaction(ctx, func(ctx context.Context) error {…})` puts the tx in ctx; rows built with `X{}.DB(ctx)`
   inside it, and infrastructure's SQL on `db.Conn(ctx)`, use it. **Load the rows you change inside the
   transaction**, with the transaction's ctx.
-- **Never write on `db.Pool()` inside a transaction** (SQLite's one writer would wait on itself).
+- **Never write on `db.Pool()` inside a transaction** (SQLite's one writer would wait on itself), and never use the ctx
+  from outside it: that takes one more connection, and when all of them are taken like that, the app waits on itself.
+- **On SQLite those who write stand in line**, one at a time, and a transaction has its turn until it is over. Keep mail,
+  outside requests and other slow work out of it: after 5 seconds the others fail with "database is locked". Raw SQL that
+  changes something goes in a `db.Transaction` too, since on its own it doesn't stand in the line and can wait long.
+- **A new value that depends on the old one** (`Stock--`, a balance, "is there room for one more") needs
+  `.LockForUpdate()` on the read, inside a transaction, on PostgreSQL. Without it two at once read the same value, and one
+  of the changes is lost. `Update()` only keeps changes to different columns apart. Lock several rows in the same order
+  everywhere (by id), or two can wait for each other, and PostgreSQL stops one of them with an error.
 - What must happen after commit (deleting a file on disk, sending a mail) goes in `db.AfterCommit` or in an event
   listener.
 
